@@ -16,6 +16,7 @@ Semua catatan disimpan di memori HP (IndexedDB). Data hanya keluar dari HP kalau
 | `hitung.js` | Hitungan saldo, periode gaji, transaksi berulang, dan nota |
 | `simpan.js` | Memori HP dan sambungan ke spreadsheet |
 | `bawaan.js` | Kategori, ikon, warna, dan motif kartu |
+| `bahasa.js` | Kamus Indonesia dan Inggris. Teks baru ditulis dengan `T('teks Indonesia')`, lalu terjemahannya ditambahkan di sini |
 | `sw.js` | Mode tanpa internet |
 | `apps-script/Code.gs` | Penerima cadangan dan pembaca nota (Gemini) |
 | `uji/` | Uji otomatis: `node --test uji/*.test.mjs` |

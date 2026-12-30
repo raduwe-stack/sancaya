@@ -80,10 +80,10 @@ export function pakaiKategori(data, id) {
   return data.tx.filter(x => pecah(x).some(r => r.kat === id)).length + data.ulang.filter(u => u.kat === id).length;
 }
 // Paling sering dipakai 90 hari terakhir di depan; sisanya menurut abjad
-export function urutKategori(data, jenis, cara, kini) {
+export function urutKategori(data, jenis, cara, kini, T = x => x, bhs = 'id') {
   const sejak = tambahHari(kini, -90), n = {};
   if (cara !== 'abjad') data.tx.forEach(x => { if (x.tgl >= sejak && x.jenis === jenis) new Set(pecah(x).map(r => r.kat)).forEach(k => { n[k] = (n[k] || 0) + 1; }); });
-  return data.kategori.filter(k => k.jenis === jenis && !k.arsip).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || a.nama.localeCompare(b.nama, 'id'));
+  return data.kategori.filter(k => k.jenis === jenis && !k.arsip).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || T(a.nama).localeCompare(T(b.nama), bhs));
 }
 
 /* ---------- Transaksi berulang ---------- */
