@@ -32,7 +32,7 @@ h1,h2,p{margin:0}h2{font-size:17px;font-weight:700}
 
 /* kartu bertumpuk */
 #tumpuk{position:relative}
-.kartu{position:absolute;inset-inline:0;height:262px;border-radius:26px;overflow:hidden;box-shadow:0 -3px 0 #fff;transition:top .36s cubic-bezier(.2,.8,.2,1);background-size:cover;background-position:center}
+.kartu{position:absolute;inset-inline:0;height:var(--tk);border-radius:26px;overflow:hidden;box-shadow:0 -3px 0 #fff;transition:top .36s cubic-bezier(.2,.8,.2,1);background-size:cover;background-position:center}
 .kartu>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:22;stroke:currentColor;stroke-opacity:.18}
 .kepala{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;height:70px;padding:0 14px 0 22px;text-align:left}
 .kepala b{font-size:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -40,10 +40,10 @@ h1,h2,p{margin:0}h2{font-size:17px;font-weight:700}
 .gelap .pil{background:rgba(20,8,50,.6);color:#fff}
 .foto .kepala{padding-left:14px}.foto .kepala b{padding:6px 14px;border-radius:18px;background:rgba(20,8,50,.72);color:#fff;font-size:18px}
 .dalam{position:relative;padding:0 18px;opacity:0;transition:opacity .2s}.buka .dalam{opacity:1}
-.dalam .baris{padding:6px 4px;line-height:22px}.dalam .baris span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dalam .baris{padding:5px 4px;line-height:22px}.dalam .baris span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foto .rc{background:rgba(20,8,50,.72);color:#fff;border-radius:16px;padding:2px 10px}
-.rc{min-height:68px}
-.tiga{display:grid;grid-template-columns:1fr 1.05fr .75fr;gap:6px;margin-top:12px}.tiga button{min-height:46px;border-radius:23px;font-size:15px;font-weight:700}
+.rc{min-height:64px}
+.tiga{display:grid;grid-template-columns:1fr 1.05fr .75fr;gap:6px;margin-top:10px}.tiga button{min-height:44px;border-radius:23px;font-size:15px;font-weight:700}
 
 .kartu:not(.gelap)>svg,.contoh:not(.gelap)>svg{stroke:#fff!important;stroke-opacity:.42!important}
 @media (max-width:375px){.tiga button{font-size:14px}}
@@ -111,7 +111,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .titik{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:10px;vertical-align:-2px}
 .sunting{margin:2px 0 10px 26px;padding:4px 14px 14px;border-radius:18px;background:var(--kabut)}
 .f input.geseran{height:44px;margin:0;padding:0;border:0;accent-color:var(--ungu)}
-.contoh{position:relative;aspect-ratio:366/262;border-radius:26px;overflow:hidden;background-size:cover;background-position:center}.contoh>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:22;stroke-opacity:.18}
+.contoh{position:relative;aspect-ratio:1.586;border-radius:26px;overflow:hidden;background-size:cover;background-position:center}.contoh>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:22;stroke-opacity:.18}
 .g6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:8px}.g6 button{height:46px;border-radius:16px;background:var(--lila);overflow:hidden;color:var(--ungu)}.g6 [aria-checked=true]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--tinta)}
 .g6 svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:22}.g6 svg.i{width:26px;height:26px;margin:auto;display:block;stroke-width:1.8}
 .berkas{position:relative;display:grid;place-items:center;overflow:hidden}.berkas input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}

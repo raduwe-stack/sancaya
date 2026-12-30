@@ -4,7 +4,7 @@ import * as P from './simpan.js';
 import { T, nm, bahasa, pakaiBahasa, bahasaAwal } from './bahasa.js';
 import { IKON, KATEGORI, WARNA, MOTIF, AKUN_AWAL, gelap } from './bawaan.js';
 
-export const VERSI = '1.0.0', UJI = 3; // samakan dengan sw.js
+export const VERSI = '1.0.0', UJI = 4; // samakan dengan sw.js
 const $ = (s, r = document) => r.querySelector(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -69,16 +69,17 @@ const judulTx = x => x.jenis === 'transfer' ? T('{0} ke {1}', akun(x.akun)?.nama
 const metaTx = x => x.jenis === 'transfer' ? T('Transfer') + (x.cat ? ', ' + x.cat : '') : x.jenis === 'koreksi' ? akun(x.akun)?.nama : [x.rinci?.length ? T('{0} kategori', new Set(x.rinci.map(r => r.kat)).size) : x.cat ? nk(x.kat) : '', akun(x.akun)?.nama, x.mulai ? T('memulai periode') : '', x.ulang ? T('berulang') : ''].filter(Boolean).join(', ');
 const tanda = n => n < 0 ? '−' : n > 0 ? '+' : '';
 
-const LANGKAH = 72, BUKA = 228;
-const posisi = (i, b) => i * LANGKAH + (b >= 0 && i > b ? BUKA - LANGKAH : 0);
-const tinggiTumpuk = (n, b) => (n - 1) * LANGKAH + (b >= 0 ? BUKA + (b === n - 1 ? 34 : 0) : 100);
+// Bentuk kartu mengikuti kartu bank asli (85,6 x 54 mm)
+const RASIO = 1.586, LANGKAH = 72, tinggiKartu = () => Math.max(206, (Math.min(520, document.documentElement.clientWidth) - 24) / RASIO);
+const posisi = (i, b) => i * LANGKAH + (b >= 0 && i > b ? tinggiKartu() + 8 - LANGKAH : 0);
+const tinggiTumpuk = (n, b) => posisi(n - 1, b) + tinggiKartu();
 function lKartu() {
   const l = hidup(); if (!l.length) return kepala() + `<div class="kosong">${T('Belum ada akun.')}<button class="tb u" style="margin-top:14px" data-a="akunBaru">${T('Tambah akun')}</button></div>`;
   let b = l.findIndex(a => a.id === S.buka); if (S.buka === null) { b = 0; S.buka = l[0].id; }
   const semua = urutTx(D.tx);
-  return kepala() + `<div id="tumpuk" style="height:${tinggiTumpuk(l.length, b)}px">` + l.map((a, i) => {
+  return kepala() + `<div id="tumpuk" style="--tk:${tinggiKartu()}px;height:${tinggiTumpuk(l.length, b)}px">` + l.map((a, i) => {
     const foto = GB[a.id], g = foto ? true : gelap(a.warna), tx = semua.filter(x => x.akun === a.id || x.ke === a.id).slice(0, 2), w = foto ? '#1C1233' : a.warna, t = g ? '#fff' : '#1C1233';
-    return `<section class="kartu${g ? ' gelap' : ''}${foto ? ' foto' : ''}${i === b ? ' buka' : ''}" style="top:${posisi(i, b)}px;background-color:${w};color:${t};${foto ? `background-image:url(${foto})` : ''}">${foto ? '' : `<svg viewBox="0 0 366 262" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><path d="${MOTIF[a.motif]?.[1] || ''}"/></svg>`}
+    return `<section class="kartu${g ? ' gelap' : ''}${foto ? ' foto' : ''}${i === b ? ' buka' : ''}" style="top:${posisi(i, b)}px;background-color:${w};color:${t};${foto ? `background-image:url(${foto})` : ''}">${foto ? '' : `<svg viewBox="0 0 366 231" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><path d="${MOTIF[a.motif]?.[1] || ''}"/></svg>`}
 <button class="kepala" data-a="kartu" data-v="${a.id}" aria-expanded="${i === b}"><b>${e(a.nama)}</b><span class="pil">${D.set.sembunyi ? '••••••' : (H.saldo(D, a) < 0 ? '−' : '') + f(H.saldo(D, a))}</span></button>
 <div class="dalam"${i === b ? '' : ' inert'}><div class="rc">${tx.map(x => { const n = H.pengaruh(x, a.id); return `<div class="baris"><span>${e(judulTx(x))}, ${tg(x.tgl)}</span><span class="t">${tanda(n)}${tutupi(n)}</span></div>`; }).join('') || `<div class="baris"><span>${T('Belum ada transaksi')}</span></div>`}</div>
 <div class="tiga"><button data-a="lihat" data-v="${a.id}" style="background:${t};color:${w}">${T('Lihat semua')}</button><button class="pil" data-a="pindah" data-v="${a.id}">${T('Pindah dana')}</button><button class="pil" data-a="desain" data-v="${a.id}">${T('Atur')}</button></div></div></section>`;
@@ -258,7 +259,7 @@ async function simpanNota(n) {
 const akunBaru = () => masukLayar('desain', { a: { id: '', nama: '', awal: '', warna: WARNA[hidup().length % WARNA.length][0], motif: hidup().length % 5 }, foto: null });
 LAPIS.desain = ({ a, foto }) => {
   const g = foto ? true : gelap(a.warna);
-  return `${kepalaL(a.id ? T('Atur kartu') : T('Akun baru'))}<div class="gulir"><div class="contoh${g ? ' gelap' : ''}${foto ? ' foto' : ''}" style="background-color:${foto ? '#1C1233' : a.warna};color:${g ? '#fff' : '#1C1233'};${foto ? `background-image:url(${foto})` : ''}">${foto ? '' : `<svg viewBox="0 0 366 262" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><path d="${MOTIF[a.motif][1]}"/></svg>`}<div class="kepala"><b id="cn">${e(a.nama || T('Nama akun'))}</b></div></div>
+  return `${kepalaL(a.id ? T('Atur kartu') : T('Akun baru'))}<div class="gulir"><div class="contoh${g ? ' gelap' : ''}${foto ? ' foto' : ''}" style="background-color:${foto ? '#1C1233' : a.warna};color:${g ? '#fff' : '#1C1233'};${foto ? `background-image:url(${foto})` : ''}">${foto ? '' : `<svg viewBox="0 0 366 231" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><path d="${MOTIF[a.motif][1]}"/></svg>`}<div class="kepala"><b id="cn">${e(a.nama || T('Nama akun'))}</b></div></div>
 <label class="f">${T('Nama akun')}<input data-i="dNama" value="${e(a.nama)}" maxlength="24" autocomplete="off" placeholder="${T('misalnya BCA')}"></label>${a.id ? '' : `<label class="f">${T('Saldo awal')}<input data-i="dAwal" value="${e(a.awal)}" inputmode="numeric" placeholder="0"></label>`}
 <div class="f">${T('Warna')}</div><div class="g6" role="radiogroup" aria-label="${T('Warna')}">${WARNA.map(w => `<button role="radio" data-a="dWarna" data-v="${w[0]}" aria-checked="${!foto && a.warna === w[0]}" aria-label="${T(w[1])}" style="background:${w[0]}"></button>`).join('')}</div>
 <div class="f">${T('Motif')}</div><div class="g6" role="radiogroup" aria-label="${T('Motif')}">${MOTIF.map((m, i) => `<button role="radio" data-a="dMotif" data-v="${i}" aria-checked="${!foto && a.motif === i}" aria-label="${T(m[0])}"><svg viewBox="120 0 230 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${m[1]}"/></svg></button>`).join('')}</div>
@@ -266,24 +267,42 @@ LAPIS.desain = ({ a, foto }) => {
 ${a.id ? `<div class="f">${T('Lainnya')}</div><div class="dua2" style="margin-top:8px"><button class="tb" data-a="dNaik">${T('Geser ke atas')}</button><button class="tb" data-a="dTurun">${T('Geser ke bawah')}</button></div><button class="tb" style="margin-top:8px" data-a="dKoreksi">${T('Samakan saldo dengan aslinya')}</button><button class="tb h" style="margin-top:8px" data-a="dHapus">${T('Hapus akun')}</button>` : ''}</div><div class="kaki"><button class="tb u" data-a="dSimpan">${T('Simpan')}</button></div>`;
 };
 // Atur gambar: geser, perbesar, hapus tulisan, samarkan
-const LG = 900, TG = 644;
+const LG = 960, TG = Math.round(LG / RASIO);
 async function aturGambar(sumber) {
   try {
-    const b = typeof sumber === 'string' ? await createImageBitmap(await (await fetchGambar(sumber))) : await createImageBitmap(sumber), l = { b, asli: b, z: 1, x: .5, y: .5, samar: 0, mode: 'geser', kecil: typeof sumber !== 'string' && b.width < 700 ? b.width : 0, sesudah: siapPotong };
+    const m = await createImageBitmap(typeof sumber === 'string' ? await fetchGambar(sumber) : sumber), b = paskan(m), l = { b, asli: b, pas: b !== m, z: 1, x: .5, y: .5, samar: 0, mode: 'geser', kecil: typeof sumber !== 'string' && m.width < 700 ? m.width : 0, sesudah: siapPotong };
     masukLayar('potong', l);
   } catch { kabar(T('Gambar ini tidak bisa dibuka.')); }
 }
+// Membuang tepi putih atau transparan, lalu mengepaskan gambar kartu utuh ke bentuk kartu.
+// Gambar yang bentuknya bukan kartu dikembalikan apa adanya.
+function paskan(m) {
+  const w = m.width, h = m.height, k = Math.min(1, 400 / w), c = document.createElement('canvas'), W = c.width = Math.max(1, Math.round(w * k)), H2 = c.height = Math.max(1, Math.round(h * k)), x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(m, 0, 0, W, H2); const p = x.getImageData(0, 0, W, H2).data, kartu = q => q > 1.45 && q < 1.73;
+  const kosong = i => p[i + 3] < 30 || (p[i] > 240 && p[i + 1] > 240 && p[i + 2] > 240);
+  const garis = (n, f) => { let z = 0; for (let i = 0; i < n; i++) if (kosong(f(i) * 4)) z++; return z / n > .97; };
+  let a = 0, b = H2 - 1, l = 0, r = W - 1;
+  while (a < b && garis(W, i => a * W + i)) a++; while (b > a && garis(W, i => b * W + i)) b--;
+  while (l < r && garis(H2, i => i * W + l)) l++; while (r > l && garis(H2, i => i * W + r)) r--;
+  let kotak = [l / k, a / k, (r - l + 1) / k, (b - a + 1) / k];
+  if (!kartu(kotak[2] / kotak[3]) || kotak[2] < w * .4) { if (!kartu(w / h)) return m; kotak = [0, 0, w, h]; }
+  // Dilebihkan sedikit supaya garis tepi hasil potongan tidak terlihat
+  const t = l || a || r < W - 1 || b < H2 - 1 ? .006 : .002, o = document.createElement('canvas'), sw = kotak[2] * (1 - 2 * t), sh = kotak[3] * (1 - 2 * t);
+  o.width = Math.round(Math.max(LG, Math.min(1920, sw))); o.height = Math.round(o.width / RASIO); const y = o.getContext('2d'); y.imageSmoothingQuality = 'high';
+  y.drawImage(m, kotak[0] + kotak[2] * t, kotak[1] + kotak[3] * t, sw, sh, 0, 0, o.width, o.height); return o;
+}
 const fetchGambar = async u => { const t = atob(u.split(',')[1]), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
 LAPIS.potong = l => `${kepalaL(T('Atur gambar'))}<div class="gulir"><canvas id="kp" width="${LG}" height="${TG}"></canvas><div class="seg" style="margin-top:12px">${[['geser', T('Geser')], ['hapus', T('Hapus tulisan')]].map(m => `<button data-a="pMode" data-v="${m[0]}" aria-pressed="${l.mode === m[0]}">${m[1]}</button>`).join('')}</div>
-<p class="r k" style="margin-top:10px">${l.mode === 'geser' ? T('Geser gambar dengan jari, lalu perbesar atau perkecil.') : T('Usap di atas nomor, nama, atau logo. Bagian itu diisi dengan warna di sekitarnya.')}</p>
+<p class="r k" style="margin-top:10px">${l.mode === 'geser' ? T(l.pas ? 'Gambar sudah dipaskan otomatis. Kalau perlu, geser, perbesar, atau perkecil.' : 'Geser gambar dengan jari, lalu perbesar atau perkecil.') : T('Usap di atas nomor, nama, atau logo. Bagian itu diisi dengan warna di sekitarnya.')}</p>
 ${l.mode === 'geser' ? `<div class="f">${T('Ukuran gambar')}</div><div class="ukur"><button class="bulat" data-a="pUkur" data-v="-1" aria-label="${T('Perkecil')}">${ikon('M4 12h16')}</button><input type="range" class="geseran" data-i="pZ" min="-1" max="2" step=".01" value="${Math.log2(l.z)}" aria-label="${T('Ukuran gambar')}"><button class="bulat" data-a="pUkur" data-v="1" aria-label="${T('Perbesar')}">${ikon(I.plus)}</button></div>` : `<label class="f">${T('Lebar usapan')}<input type="range" class="geseran" data-i="pL" min="20" max="120" value="${l.lebar || 56}"></label>`}
 <label class="f">${T('Samarkan')}<input type="range" class="geseran" data-i="pS" min="0" max="40" value="${l.samar}"></label>
-${l.kecil ? `<div class="peringatan">${T('Gambar ini hanya selebar {0} piksel, jadi tampak buram. Pakai gambar minimal 900 piksel, atau naikkan Samarkan supaya menjadi latar yang halus.', l.kecil)}</div>` : ''}<div class="dua2" style="margin-top:12px"><button class="tb" id="pu" data-a="pUrung"${l.dulu?.length ? '' : ' disabled'}${l.mode === 'hapus' ? '' : ' hidden'}>${T('Urungkan')}</button><button class="tb" data-a="pUlang">${T('Dari awal')}</button></div></div><div class="kaki"><button class="tb u" data-a="pPakai">${T('Pakai gambar ini')}</button></div>`;
+${l.kecil ? `<div class="peringatan">${T('Gambar ini hanya selebar {0} piksel, jadi tampak buram. Pakai gambar minimal 900 piksel, atau naikkan Samarkan supaya menjadi latar yang halus.', l.kecil)}</div>` : ''}<div class="dua2" style="margin-top:12px"><button class="tb" id="pu" data-a="pUrung"${l.dulu?.length ? '' : ' disabled'}${l.mode === 'hapus' ? '' : ' hidden'}>${T('Urungkan')}</button><button class="tb" data-a="pUlang">${T(l.pas ? 'Paskan lagi' : 'Dari awal')}</button></div></div><div class="kaki"><button class="tb u" data-a="pPakai">${T('Pakai gambar ini')}</button></div>`;
 function lukisPotong(l, x, samar = l.samar) {
   const s = Math.max(LG / l.b.width, TG / l.b.height) * l.z, w = l.b.width * s, h = l.b.height * s, a = [(LG - w) * l.x, (TG - h) * l.y, w, h];
   x.imageSmoothingQuality = 'high'; x.filter = 'none';
+  x.drawImage(l.b, l.b.width * .3, l.b.height * .3, l.b.width * .4, l.b.height * .4, 0, 0, LG, TG); // dasar supaya sudut transparan tidak menjadi hitam
   // Diperkecil: sisa ruang diisi gambar yang sama, diperbesar dan disamarkan
-  if (w < LG - 1 || h < TG - 1) { const c = Math.max(LG / l.b.width, TG / l.b.height) * 1.15, u = l.b.width * c, v = l.b.height * c; x.drawImage(l.b, (LG - u) / 2, (TG - v) / 2, u, v); x.filter = 'blur(45px)'; x.drawImage(l.b, (LG - u) / 2, (TG - v) / 2, u, v); x.filter = 'none'; }
+  if (w < LG - 1 || h < TG - 1 || l.pas) { const c = Math.max(LG / l.b.width, TG / l.b.height) * 1.35, u = l.b.width * c, v = l.b.height * c; x.drawImage(l.b, (LG - u) / 2, (TG - v) / 2, u, v); x.filter = 'blur(45px)'; x.drawImage(l.b, (LG - u) / 2, (TG - v) / 2, u, v); x.filter = 'none'; }
   x.drawImage(l.b, ...a);
   if (samar) { x.filter = `blur(${samar}px)`; x.drawImage(l.b, ...a); x.filter = 'none'; }
 }
@@ -448,6 +467,7 @@ function mulaiHari() {
   if (b.length) kabar(b.length === 1 ? T('{0} dicatat otomatis, {1}', b[0].cat, rp(b[0].jml)) : T('{0} transaksi berulang dicatat otomatis', b.length));
   else if (AWAN && belumCadang() >= 20) kabar(T('{0} perubahan belum dicadangkan', belumCadang()), T('Cadangkan'), () => masukLayar('awan'));
 }
+let lebarDulu = innerWidth; addEventListener('resize', () => { if (innerWidth !== lebarDulu) { lebarDulu = innerWidth; if (D && S.tab === 'akun' && !S.lapis.length) gambar(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D && H.hariIni() !== KINI && !S.lapis.length) mulaiHari(); });
 // Dua jendela terbuka bersamaan bisa saling menimpa, jadi jendela lama dibekukan
 const saluran = 'BroadcastChannel' in window ? new BroadcastChannel('sancaya') : null;
