@@ -7,7 +7,7 @@ import { Jejak, Ikon, gambarKoin, aturTenang } from './sanca.js';
 import { pasangTabung } from './tabung.js';
 import { IKON, KATEGORI, WARNA, MOTIF, AKUN_AWAL, gelap } from './bawaan.js';
 
-export const VERSI = '1.0.0', UJI = 7; // samakan dengan sw.js
+export const VERSI = '1.0.0', UJI = 8; // samakan dengan sw.js
 const $ = (s, r = document) => r.querySelector(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -45,7 +45,7 @@ function tanya(judul, teks, tombol, isi = '') {
   d.innerHTML = `<h2>${e(T(judul))}</h2>${teks ? `<p>${e(T(teks))}</p>` : ''}<div class="isian">${isi}</div>${tombol.map((b, i) => `<button class="tb ${b[2] || ''}" data-i="${i}">${e(T(b[0]))}</button>`).join('')}`;
   return new Promise(ok => {
     let hasil; d.onclick = v => { const b = v.target.closest('[data-i]'); if (b) { hasil = tombol[b.dataset.i][1]; d.close(); } else if (v.target === d) d.close(); };
-    d.onclose = () => ok(hasil); d.showModal();
+    d.onclose = () => { if (!d.open) ok(hasil); }; d.showModal(); // kabar tutup dari dialog sebelumnya bisa datang terlambat
   });
 }
 
