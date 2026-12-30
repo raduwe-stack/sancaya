@@ -26,4 +26,4 @@ Semua catatan disimpan di memori HP (IndexedDB). Data hanya keluar dari HP kalau
 
 ## Nomor versi
 
-Format `X.Y.Z`: X perbaikan besar, Y perbaikan di tanggal baru, Z perbaikan kecil di tanggal yang sama. Selama uji coba tetap `1.0.0`, dan `UJI` di `app.js` serta `sw.js` dinaikkan setiap ada perubahan.
+Format `X.Y.Z`: X perbaikan besar, Y perbaikan di tanggal baru, Z perbaikan kecil di tanggal yang sama. Versi terbit pertama: `1.0.0` (30 Desember 2026). Setiap perubahan harus menaikkan `VERSI` di `app.js` dan `sw.js`, supaya HP menerima pembaruannya. `UJI` diisi angka hanya saat masa uji coba, dan `0` untuk versi terbit.

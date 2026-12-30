@@ -6,13 +6,13 @@ import { MATA, uang, pakaiUang, bulatkan, f, rp, susun } from './uang.js';
 import { Jejak, Ikon, gambarKoin, aturTenang } from './sanca.js';
 import { IKON, KATEGORI, WARNA, MOTIF, AKUN_AWAL, gelap } from './bawaan.js';
 
-export const VERSI = '1.0.0', UJI = 5; // samakan dengan sw.js
+export const VERSI = '1.0.0', UJI = 0; // samakan dengan sw.js
 const $ = (s, r = document) => r.querySelector(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const tg = (t, th) => { const [y, m, d] = t.split('-').map(Number); return `${d} ${nm('bln')[m - 1]}${th || y !== +KINI.slice(0, 4) ? ' ' + y : ''}`; };
 const ikon = (d, k = 'i') => `<svg class="${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const I = { plus: 'M12 4v16M4 12h16', atur: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 7m-2.500 0a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0-5 0M8 17m-2.500 0a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0-5 0', mata: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', tutup: 'M6 6l12 12M18 6L6 18', kiri: 'M15 5l-7 7 7 7', kanan: 'M9 5l7 7-7 7' };
+const I = { plus: 'M12 4v16M4 12h16', atur: 'M10.2 5.1L10.4 2.4L13.6 2.4L13.8 5.1L15.6 5.9L17.6 4.1L19.9 6.4L18.1 8.5L18.9 10.2L21.6 10.4L21.6 13.6L18.9 13.8L18.1 15.5L19.9 17.6L17.6 19.9L15.6 18.1L13.8 18.9L13.6 21.6L10.4 21.6L10.2 18.9L8.5 18.1L6.4 19.9L4.1 17.6L5.9 15.5L5.1 13.8L2.4 13.6L2.4 10.4L5.1 10.2L5.9 8.4L4.1 6.4L6.4 4.1L8.4 5.9zM12 15.2a3.2 3.2 0 1 0 0-6.4a3.2 3.2 0 0 0 0 6.4z', mata: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', tutup: 'M6 6l12 12M18 6L6 18', kiri: 'M15 5l-7 7 7 7', kanan: 'M9 5l7 7-7 7' };
 
 let KINI = H.hariIni(), D, GB = {}, AWAN = null;
 const ingat = (k, v) => { try { if (v === undefined) return localStorage.getItem('sancaya-' + k); localStorage.setItem('sancaya-' + k, v); } catch { /* tetap berjalan */ } };
