@@ -1,5 +1,5 @@
 // Sancaya v1.0.0 - semua hitungan (tanpa tampilan), supaya bisa diuji terpisah: node --test "uji/*.test.mjs"
-// Tanggal selalu berupa teks 'YYYY-MM-DD'. Uang selalu bilangan bulat rupiah.
+// Tanggal selalu berupa teks 'YYYY-MM-DD'. Uang berupa angka dalam satuan mata uangnya, paling banyak dua angka di belakang koma.
 
 const HARI = 864e5;
 export const keHari = t => { const [y, m, d] = t.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / HARI); };
@@ -17,14 +17,16 @@ export function tanggalBulan(tahun, bulan0, hari) {
 }
 
 /* ---------- Saldo ---------- */
+// Penjumlahan sen dirapikan supaya 0,1 + 0,2 tetap 0,3
+export const sen = n => Math.round(n * 100) / 100;
 // Pengaruh satu transaksi pada satu akun
 export function pengaruh(x, akun) {
   if (x.jenis === 'transfer') return (x.ke === akun ? x.jml : 0) - (x.akun === akun ? x.jml : 0);
   if (x.akun !== akun) return 0;
   return x.jenis === 'keluar' ? -x.jml : x.jml; // masuk selalu positif, koreksi boleh minus
 }
-export const saldo = (data, akun) => data.tx.reduce((a, x) => a + pengaruh(x, akun.id), akun.awal || 0);
-export const saldoTotal = data => data.akun.filter(a => !a.arsip).reduce((s, a) => s + saldo(data, a), 0);
+export const saldo = (data, akun) => sen(data.tx.reduce((a, x) => a + pengaruh(x, akun.id), akun.awal || 0));
+export const saldoTotal = data => sen(data.akun.filter(a => !a.arsip).reduce((s, a) => s + saldo(data, a), 0));
 
 /* ---------- Periode gaji ---------- */
 // Awal periode berasal dari gaji yang ditandai `mulai`, ditambah satu tanggal dari pengaturan awal.
@@ -60,19 +62,19 @@ export const panjang = p => selisih(p.awal, p.akhir) + 1;
 export const dalam = (data, p) => data.tx.filter(x => x.tgl >= p.awal && x.tgl <= p.akhir);
 
 /* ---------- Rekap ---------- */
-export const keluar = l => l.reduce((a, x) => a + (x.jenis === 'keluar' ? x.jml : 0), 0);
-export const masuk = l => l.reduce((a, x) => a + (x.jenis === 'masuk' ? x.jml : 0), 0);
+export const keluar = l => sen(l.reduce((a, x) => a + (x.jenis === 'keluar' ? x.jml : 0), 0));
+export const masuk = l => sen(l.reduce((a, x) => a + (x.jenis === 'masuk' ? x.jml : 0), 0));
 // Belanja dari nota dibagi ke kategori tiap barangnya
 export const pecah = x => x.rinci && x.rinci.length ? x.rinci.map(r => ({ kat: r.kat, jml: r.jml, nama: r.nama })) : [{ kat: x.kat, jml: x.jml, nama: x.cat }];
 export function perKategori(l) {
   const m = new Map();
   l.filter(x => x.jenis === 'keluar').forEach(x => pecah(x).forEach(r => m.set(r.kat, (m.get(r.kat) || 0) + r.jml)));
-  return [...m].map(([kat, jml]) => ({ kat, jml })).filter(r => r.jml).sort((a, b) => b.jml - a.jml);
+  return [...m].map(([kat, jml]) => ({ kat, jml: sen(jml) })).filter(r => r.jml).sort((a, b) => b.jml - a.jml);
 }
 export function perHari(l, p) {
   const h = Array(panjang(p)).fill(0);
   l.forEach(x => { if (x.jenis === 'keluar') h[selisih(p.awal, x.tgl)] += x.jml; });
-  return h;
+  return h.map(sen);
 }
 // Hari yang sudah berjalan, untuk rata-rata per hari
 export const hariJalan = (p, kini) => Math.max(1, selisih(p.awal, p.buka && kini < p.akhir ? kini : p.akhir) + 1);
@@ -121,17 +123,27 @@ export function tagihanDatang(data, p, kini) {
   return data.ulang.filter(u => u.aktif && u.jenis === 'keluar').flatMap(u => jadwal(u, u.terakhir > kini ? u.terakhir : kini, p.akhir).filter(t => !(u.lewati || []).includes(t)).map(t => ({ u, tgl: t, jml: u.jml })));
 }
 
+/* ---------- Jejak ---------- */
+// Isi layar Jejak: jumlah hari sampai gajian, hari ini ke berapa, dan seberapa boros tiap harinya (0 sampai 1).
+// Boros diukur terhadap rata-rata hari belanja di periode ini dan sebelumnya, jadi berlaku untuk mata uang apa pun.
+export function jejak(data, kini, p = periode(data, kini, kini)) {
+  const n = Math.max(1, selisih(p.awal, kini) + 1), N = Math.max(n, selisih(p.awal, p.kira)), h = perHari(dalam(data, p), p);
+  const lalu = periode(data, tambahHari(p.awal, -1), kini), isi = [...h, ...perHari(dalam(data, lalu), lalu)].filter(v => v > 0), rata = isi.length ? isi.reduce((a, b) => a + b, 0) / isi.length : 1;
+  const hari = Array.from({ length: N }, (_, i) => h[i] || 0);
+  return { kunci: p.awal, n, N, hari, kuat: hari.map(v => Math.min(1, Math.max(0, (v / rata - .5) / 2.5))), p };
+}
+
 /* ---------- Nota ---------- */
 export const kunciBarang = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-export const bulat = v => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : 0; };
+export const bulat = (v, des = 0) => { const k = 10 ** des, n = Math.round(Number(v) * k) / k; return Number.isFinite(n) ? n : 0; };
 // Hasil mentah dari AI dirapikan: diskon dipotong dari barangnya, kategori dicocokkan, koreksi lama dipakai
-export function rapikanNota(r, data, kini) {
+export function rapikanNota(r, data, kini, des = 0) {
   const kats = data.kategori.filter(k => k.jenis === 'keluar' && !k.arsip);
   const lain = (kats.find(k => k.id === 'lain') || kats[0]).id;
   const item = (Array.isArray(r.barang) ? r.barang : []).map(b => {
     const nama = String(b.nama || 'Barang').slice(0, 60), ingat = data.ingat[kunciBarang(nama)];
     const k = kats.find(x => x.id === ingat) || kats.find(x => x.nama.toLowerCase() === String(b.kategori || '').toLowerCase());
-    return { nama, qty: Math.max(1, Number(b.jumlah) || 1), jml: bulat(b.total) - Math.abs(bulat(b.diskon)), kat: k ? k.id : lain };
+    return { nama, qty: Math.max(1, Number(b.jumlah) || 1), jml: sen(bulat(b.total, des) - Math.abs(bulat(b.diskon, des))), kat: k ? k.id : lain };
   }).filter(b => b.jml !== 0);
   const bayar = String(r.bayar || '').toLowerCase();
   const cocok = data.akun.filter(a => !a.arsip && a.nama.length > 2 && bayar.includes(a.nama.toLowerCase()));
@@ -140,9 +152,9 @@ export function rapikanNota(r, data, kini) {
   let tgl = /^\d{4}-\d\d-\d\d$/.test(r.tanggal || '') && !isNaN(Date.parse(r.tanggal)) ? r.tanggal : kini;
   const ragu = tgl !== r.tanggal || tgl > kini || selisih(tgl, kini) > 60;
   if (tgl > kini) tgl = kini;
-  return { toko: String(r.toko || 'Belanja').slice(0, 40), tgl, tglRagu: ragu, total: bulat(r.total), akun, bayar: String(r.bayar || '').slice(0, 40), item };
+  return { toko: String(r.toko || 'Belanja').slice(0, 40), tgl, tglRagu: ragu, total: bulat(r.total, des), akun, bayar: String(r.bayar || '').slice(0, 40), item };
 }
-export const jumlahNota = n => n.item.reduce((a, b) => a + b.jml, 0);
+export const jumlahNota = n => sen(n.item.reduce((a, b) => a + b.jml, 0));
 export const notaGanda = (data, n) => data.tx.find(x => x.id !== n.id && x.jenis === 'keluar' && x.tgl === n.tgl && x.jml === jumlahNota(n));
 
 /* ---------- Pemeriksaan data cadangan ---------- */

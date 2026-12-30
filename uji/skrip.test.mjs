@@ -31,3 +31,8 @@ test('nota: model cadangan dipakai saat batas habis, kunci tidak bocor di alamat
   assert.equal(siap(() => [429, '{}']).post({ aksi: 'nota', foto: '', kategori: [] }).kode, 'batas'); assert.equal(siap(() => [403, '{}']).post({ aksi: 'nota', foto: '', kategori: [] }).kode, 'kunci');
   const t = siap(); t.prop.GEMINI = ''; assert.equal(t.post({ aksi: 'nota' }).kode, 'kunci');
 });
+test('nota mata uang lain: perintah dan jenis angka ikut menyesuaikan', () => {
+  const s = siap(() => [200, jawab({ toko: 'A', barang: [] })]), a = s.post({ aksi: 'nota', foto: 'x', kategori: [], mata: 'USD', des: 2 }); assert.equal(a.mata, 'USD');
+  const k = JSON.parse(s.kirim[0][1].payload); assert.match(k.contents[0].parts[1].text, /mata uang USD/); assert.equal(k.generationConfig.responseSchema.properties.total.type, 'NUMBER');
+  s.post({ aksi: 'nota', foto: 'x', kategori: [] }); const r = JSON.parse(s.kirim[1][1].payload); assert.match(r.contents[0].parts[1].text, /bulat rupiah/); assert.equal(r.generationConfig.responseSchema.properties.total.type, 'INTEGER');
+});

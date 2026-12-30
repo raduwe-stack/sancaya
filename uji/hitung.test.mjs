@@ -80,3 +80,12 @@ test('cadangan rusak ditolak', () => {
   assert.ok(H.dataSah(dasar())); assert.ok(!H.dataSah({})); assert.ok(!H.dataSah(null)); const j = dasar(); j.akun[0].warna = 'red"><b>'; assert.ok(!H.dataSah(j));
   assert.ok(!H.dataSah(dasar({ tx: [{ id: 'a', tgl: '2026-12-30', jml: 5, akun: 'hilang', jenis: 'keluar' }] })));
 });
+test('jejak: jumlah hari, hari ini, dan hari boros', () => {
+  const d = dasar(); d.tx = [['2026-12-25', 50000], ['2026-12-27', 50000], ['2026-12-28', 400000]].map(([tgl, jml]) => ({ jenis: 'keluar', akun: 'd', tgl, jml, kat: 'makan' }));
+  const j = H.jejak(d, '2026-12-30'); assert.equal(j.n, 6); assert.equal(j.N, 31); assert.equal(j.hari[3], 400000); assert.ok(j.kuat[3] >= .68 && j.kuat[0] < .24 && j.kuat[1] === 0);
+  const t = H.jejak(d, '2027-01-28'); assert.equal(t.n, 35); assert.equal(t.N, 35); // gaji terlambat: jalurnya memanjang
+});
+test('sen dijumlahkan tanpa sisa pembulatan', () => {
+  const d = dasar({ akun: [{ id: 'd', awal: 0 }] }); d.tx = [.1, .2, 15.5].map(jml => ({ jenis: 'masuk', akun: 'd', tgl: '2026-12-30', jml }));
+  assert.equal(H.saldo(d, d.akun[0]), 15.8);
+});

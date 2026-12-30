@@ -54,3 +54,13 @@ Di paket gratis, Google boleh memakai foto yang dikirim untuk mengembangkan prod
 | Batas gratis Gemini habis | Coba lagi nanti, atau ketik sendiri |
 
 Setelah mengganti isi `Code.gs`, pilih **Deploy > Kelola deployment > Edit > Versi baru**, supaya alamatnya tetap sama.
+
+## Memakai mata uang selain Rupiah
+
+Mata uang dipilih di **Pengaturan > Mata uang**. Yang berganti hanya simbol, cara menulis angka, dan koin Sanca; nilainya tidak dikonversi.
+
+Pencatatan dan cadangan langsung bisa dipakai. Khusus **foto nota**, skrip di spreadsheet perlu diperbarui sekali:
+
+1. Buka spreadsheet Sancaya di akun Google pribadi, lalu **Ekstensi > Apps Script**.
+2. Ganti seluruh isi `Code.gs` dengan isi terbaru dari `apps-script/Code.gs` di repo ini, lalu simpan.
+3. Pilih **Deploy > Kelola deployment**, tekan ikon pensil, pilih **Versi baru**, lalu **Deploy**. Alamat dan token tidak berubah.
