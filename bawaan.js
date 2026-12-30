@@ -16,7 +16,7 @@ export const KATEGORI = [
   K('makan', 'Makan & minum', 'makan', '#C4116B'), K('jajan', 'Jajanan', 'jajan', '#FF8CC6'), K('transport', 'Transportasi', 'bensin', '#1E88B8'), K('sembako', 'Sembako', 'sembako', '#5427D6'),
   K('anabul', 'Anabul', 'anabul', '#6CCBF2'), K('keluarga', 'Keluarga', 'keluarga', '#F0772B'), K('rumah', 'Rumah', 'rumah', '#0A7D74'), K('sehat', 'Kesehatan', 'sehat', '#D93A3A'),
   K('tagihan', 'Tagihan', 'petir', '#D9A300'), K('kendaraan', 'Kendaraan', 'kunci', '#5B6475'), K('rokok', 'Rokok', 'rokok', '#1C1233'), K('rawat', 'Perawatan diri', 'rawat', '#A78DF0'),
-  K('bersih', 'Kebersihan', 'bersih', '#33B38A'), K('lain', 'Lainnya', 'lain', '#A79FBA'),
+  K('bersih', 'Kebersihan', 'bersih', '#33B38A'), K('bank', 'Biaya bank', 'gaji', '#5B6475'), K('lupa', 'Lupa dicatat', 'lain', '#8B81A6'), K('lain', 'Lainnya', 'lain', '#A79FBA'),
   { ...K('gaji', 'Gaji', 'gaji', '#5427D6', 'masuk'), gaji: true }, K('bonus', 'Bonus / THR', 'hadiah', '#C4116B', 'masuk'), K('masuk', 'Lainnya', 'lain', '#A79FBA', 'masuk')
 ];
 export const WARNA = [['#5427D6', 'Ungu'], ['#C4116B', 'Magenta'], ['#2A1259', 'Ungu tua'], ['#0B57C2', 'Biru'], ['#0A7D74', 'Toska'], ['#1F2328', 'Hitam'], ['#FFB5DA', 'Pink'], ['#A5E1FA', 'Biru langit'], ['#CDBEFB', 'Lila'], ['#FFD84A', 'Kuning'], ['#FF8A4C', 'Oranye'], ['#D8DCE3', 'Perak']];

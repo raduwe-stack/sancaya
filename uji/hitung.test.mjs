@@ -131,3 +131,12 @@ test('riwayat lama digabung tanpa mengubah saldo, tidak dobel, akun baru ditamba
   assert.ok(H.riwayatSah(r)); const s = H.saldo(d, d.akun[0]); assert.deepEqual(H.gabungRiwayat(d, r), { jumlah: 2, akun: 1 }); assert.equal(H.saldo(d, d.akun[0]), s); assert.equal(H.saldo(d, d.akun.find(a => a.nama === 'Krom')), 2000);
   assert.equal(H.gabungRiwayat(d, r).jumlah, 0); assert.ok(d.tx.every(x => d.akun.some(a => a.id === x.akun))); assert.equal(H.tabungan(d, '2026-12-28')[0].tabung, 2000);
 });
+test('nama dasar, saran nama, dan perapian tidak mengubah jumlah', () => {
+  const { d } = tiga(); d.kategori = [['sehat', 'Kesehatan'], ['jajan', 'Jajanan'], ['darurat', 'Darurat']].map(([id, nama]) => ({ id, nama, jenis: 'keluar', warna: '#5427D6' })); const a = d.akun[0].id, t = (id, cat, kat, jml) => ({ id, tgl: '2026-12-27', jenis: 'keluar', akun: a, jml, cat, kat });
+  d.tx.push(t('n1', 'Hydro coco ', 'sehat', 8000), t('n2', 'Hydro Coco, sakit', 'sehat', 9000), t('n3', 'You c1000', 'jajan', 7000), t('n4', 'hutang', 'darurat', 10));
+  const l = H.daftarNama(d, 'keluar', '2026-12-28'); assert.equal(H.cariNama(l, 'hyd')[0].kat, 'sehat'); assert.equal(l.find(x => x.kunci === 'hydro coco').n, 6);
+  const f = { v: 1, jenis: 'rapikan', kategori: [{ id: 'bank', nama: 'Biaya bank', jenis: 'keluar', warna: '#5427D6' }], ganti: [['Kesehatan', 'Kesehatan & stamina']], hapus: ['Darurat'], nama: { sehat: 'Kesehatan', jajan: 'Jajanan' }, aturan: [{ dari: 'hydro coco', kat: 'sehat', cat: 'Hydro Coco', ke: 'sehat' }, { dari: 'you c1000', kat: 'jajan', cat: 'You C1000', ke: 'sehat' }] };
+  assert.ok(H.rapikanSah(f)); const s = H.saldoTotal(d), r = H.rencanaRapi(d, f); assert.equal(r.length, 2); H.rapikan(d, f, r); assert.equal(H.saldoTotal(d), s);
+  assert.deepEqual(d.tx.filter(x => /^n[123]/.test(x.id)).map(x => [x.cat, x.kat]), [['Hydro Coco', 'sehat'], ['Hydro Coco, sakit', 'sehat'], ['You C1000', 'sehat']]); assert.equal(H.rencanaRapi(d, f).length, 0);
+  assert.equal(d.kategori.find(k => k.id === 'sehat').nama, 'Kesehatan & stamina'); assert.ok(d.kategori.find(k => k.id === 'darurat').arsip); assert.ok(d.kategori.some(k => k.id === 'bank'));
+});

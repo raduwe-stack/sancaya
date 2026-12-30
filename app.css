@@ -198,3 +198,5 @@ a.tb{display:grid;place-items:center;text-decoration:none;color:#06283A}
 .layar .cek b{white-space:nowrap}
 @media (max-width:350px){.bagibaris{gap:8px;padding:10px 8px}.bagibaris>svg{width:40px}.tigakotak b{font-size:13px}}
 @media (max-width:350px){.rinciruas{padding-inline:12px}.rinciruas .gede{font-size:21px}}
+.rapi{align-items:center;padding:8px 0;margin:0}.rapi span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.rapi b{display:block;white-space:normal!important;font-weight:600}.rapi small{display:block;font-size:13px;line-height:17px;color:var(--redup)}
+.telurkartu.belum{background:#3F1AB0;color:#fff}#saran:empty{display:none}

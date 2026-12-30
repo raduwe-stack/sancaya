@@ -73,3 +73,7 @@ Pencatatan dan cadangan langsung bisa dipakai. Khusus **foto nota**, skrip di sp
 4. Sanca membesar setiap kali satu periode gaji selesai dengan tabungan. Naga menetas mulai 31 Desember, satu ruas untuk satu periode gaji.
 
 Aplikasi hanya mencatat. Uangnya tetap perlu dipindahkan di aplikasi bank.
+
+## Menulis catatan yang rapi
+
+Tulis **nama barang, keterangan**, misalnya `Hydro Coco, sakit`. Bagian sebelum koma diingat bersama kategorinya, jadi lain kali cukup mengetik beberapa huruf. Kategori menjawab "ini barang apa", alasannya ditulis setelah koma. Uang yang tidak ketahuan ke mana dicatat lewat **Atur > Samakan saldo dengan aslinya > Lupa dicatat**.

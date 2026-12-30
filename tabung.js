@@ -25,6 +25,7 @@ export function pasangTabung(X) {
   }
 
   /* ---------- Bagian layar Jejak ---------- */
+  const ajakan = () => berperan() ? '' : `<div class="sela putih" style="margin:0 0 14px"><b>${T('Tentukan peran akunmu')}</b><p>${T('Pilih akun untuk belanja, tagihan, dan tabungan. Sanca tumbuh dari tabunganmu, bukan dari belanja.')}</p><button data-a="peran">${T('Atur peran akun')}</button></div>`;
   function tengah(j) {
     const D = X.D, h = j.hari[j.n - 1], aman = H.sen(h.patokan - h.belanja), t = X.KINI, o = [], pinjam = H.belumLunas(D);
     const pesan = j.bekal <= 0 ? T('Tidak ada bekal tersisa.') : h.jenis === 'lebih' ? T('Hari ini lewat {0} dari patokan {1}.', rp(h.lebih), rp(h.patokan)) : h.jenis === 'perak' ? T('Kejadian tak terduga hari ini sudah diatur.') : T('Hari ini aman memakai {0} lagi.', D.set.sembunyi ? '••••' : rp(Math.max(0, aman)));
@@ -32,16 +33,16 @@ export function pasangTabung(X) {
     if (j.bekal <= 0 && ada('cadangan').length && H.saldoPeran(D, 'cadangan') > 0) o.push(`<div class="sela kuning"><b>${T('Bekalmu habis')}</b><p>${T('Kantong cadangan bisa membantu sampai gajian.')}</p><button data-a="cadangan">${T('Buka kantong cadangan')}</button></div>`);
     else if (h.jenis === 'lebih' && !D.duga?.[t]) o.push(`<div class="sela kuning"><b>${T('Ada kejadian tak terduga?')}</b><p>${T('Misalnya ban bocor. Kelebihannya bisa diatur supaya jejakmu tetap aman.')}</p><div class="dua2"><button data-a="duga" data-v="${t}">${T('Ya, atur')}</button><button class="s" data-a="biasa" data-v="${t}">${T('Belanja biasa')}</button></div></div>`);
     if (D.set.bagiTunda && !S.pesta && D.tx.some(x => x.id === D.set.bagiTunda)) o.push(`<div class="sela putih"><b>${T('Gajimu belum dibagi')}</b><p>${T('Simpan sisa bulan lalu, lalu bagi gaji ke cadangan dan sarang.')}</p><button data-a="lanjutBagi">${T('Lanjutkan')}</button></div>`);
-    if (!berperan()) o.push(`<div class="sela putih"><b>${T('Tentukan peran akunmu')}</b><p>${T('Pilih akun untuk belanja, tagihan, dan tabungan. Sanca tumbuh dari tabunganmu, bukan dari belanja.')}</p><button data-a="peran">${T('Atur peran akun')}</button></div>`);
-    else o.push(`<div class="tigakotak">${H.PERAN.map(k => `<button data-a="${{ bekal: 'patokan', cadangan: 'cadangan', sarang: 'naga' }[k]}">${benda(gb[k](), 46)}<span>${nama[k]()}</span><b>${ada(k).length ? sensor(H.saldoPeran(D, k)) : T('Belum ada')}</b></button>`).join('')}</div>`);
+    if (berperan()) o.push(`<div class="tigakotak">${H.PERAN.map(k => `<button data-a="${{ bekal: 'patokan', cadangan: 'cadangan', sarang: 'naga' }[k]}">${benda(gb[k](), 46)}<span>${nama[k]()}</span><b>${ada(k).length ? sensor(H.saldoPeran(D, k)) : T('Belum ada')}</b></button>`).join('')}</div>`);
     if (pinjam.length) {
       const x = pinjam[0], n = H.selisih(t, x.tempo), c = H.cadangan(D, t), kurang = x.jenis === 'cicilan' && ada('cadangan').length ? H.sen(x.jml - c.isi) : 0, ingat = n <= 0 || (x.ingat?.hari || []).some(z => z >= n);
       o.push(`<button class="barisbatu${ingat && x.jenis !== 'diri' ? ' ingat' : ''}" data-a="batu">${svg(BATU, '0 0 116 98', 50, 42)}<span><b>${T('Belum lunas {0}', rp(H.sen(pinjam.reduce((s, y) => s + y.sisa, 0))))}</b>${e(pinjamNama(x))}, ${jatuh(n)}${kurang > 0 && ingat ? '. ' + T('Kantong cadangan kurang {0}', rp(kurang)) : ''}</span>${ikon(I.kanan)}</button>`);
     }
-    const g = H.daftarNaga(D, t).find(x => (x.siap || x.telat) && !(D.set.naga || []).includes(x.tahun));
-    if (g) o.push(`<button class="telurkartu" data-a="naga" data-v="${g.tahun}"><b>${g.siap ? T('Telur naga {0} siap menetas', g.tahun) : T('Telur naga {0} menunggu gaji Desember', g.tahun)}</b><span>${g.siap ? T('{0} ruas dari tabunganmu setahun ini.', g.ruas.length) : T('Naga menetas setelah gajimu dicatat.')}</span></button>`);
+    const g = nagaKini(); // telur selalu terlihat, naga yang sudah menetas ada di Laporan
+    if (g && berperan()) { const n = H.selisih(t, `${g.tahun}-12-31`), siap = g.siap || g.telat; o.push(`<button class="telurkartu${siap ? '' : ' belum'}" data-a="naga" data-v="${g.tahun}"><b>${g.siap ? T('Telur naga {0} siap menetas', g.tahun) : g.telat ? T('Telur naga {0} menunggu gaji Desember', g.tahun) : n === 1 ? T('Telur naga {0} menetas besok', g.tahun) : T('Telur naga {0}', g.tahun)}</b><span>${g.siap ? T('{0} ruas dari tabunganmu setahun ini.', g.ruas.length) : g.telat ? T('Naga menetas setelah gajimu dicatat.') : T('{0} dari 12 ruas sudah tumbuh. Ketuk untuk melihat.', g.ruas.length)}</span></button>`); }
     return o.join('');
   }
+  const nagaKini = () => { const l = H.daftarNaga(X.D, X.KINI).filter(x => !(X.D.set.naga || []).includes(x.tahun)); return l.filter(x => x.ruas.length).pop() || l[0]; };
   const jatuh = n => n < 0 ? T('lewat {0} hari', -n) : n === 0 ? T('jatuh tempo hari ini') : n === 1 ? T('jatuh tempo besok') : T('jatuh tempo {0} hari lagi', n);
   // Status satu hari di struk, dengan tombol untuk menandai kejadian tak terduga
   function status(j, i) {
@@ -219,7 +220,7 @@ ${l.diri ? `<div class="peringatan">${T('Cadangan sudah termasuk {0} untuk mengg
     const semua = H.daftarNaga(X.D, X.KINI), g = semua.find(x => x.tahun === l.tahun) || semua[0], menetas = g && (X.D.set.naga || []).includes(g.tahun), r = g ? letak(g) : [];
     const pilih = `<div class="lipat" style="justify-content:center;margin-bottom:6px">${semua.length > 1 ? semua.map(x => cip('ngTahun', x.tahun, x.tahun, x === g)).join('') : ''}</div>`;
     if (!g) return `${kepalaL(T('Naga tabungan'))}<div class="gulir"><p>${T('Naga mulai tumbuh setelah satu periode gaji selesai.')}</p></div>`;
-    if (!menetas) return `${kepalaL(T('Naga {0}', g.tahun))}<div class="gulir">${pilih}<svg class="telur${l.goyang ? ' goyang' : ''}" viewBox="80 110 230 280" aria-hidden="true">${G ? G.TELUR : ''}</svg><h2 class="judulbesar" style="text-align:center">${g.siap ? T('Siap menetas') : T('Masih di dalam telur')}</h2><p style="text-align:center">${g.siap ? T('{0} periode sudah selesai. Ada yang ingin keluar!', g.ruas.length) : g.telat ? T('Menunggu gaji Desember dicatat dulu.') : T('Baru {0} dari 12 ruas. Naga menetas 31 Desember {1}.', g.ruas.length, g.tahun)}</p><section class="kotakputih" style="margin-top:16px"><div class="jenisperan" style="padding:0">${benda(sarang(uang.koin), 54)}<span>${T('Isi sarang sekarang')}<b class="gede">${rp(H.saldoPeran(X.D, 'sarang'))}</b></span></div>${ada('sarang').length ? '' : `<p>${T('Belum ada akun Sarang. Pilih dulu akun tabunganmu.')}</p>`}${g.ruas.length ? `<div class="baris jumlah"><b>${T('Masuk sarang tahun ini')}</b><b>${rp(g.total)}</b></div>` : ''}</section></div><div class="kaki">${g.siap ? `<button class="tb k2" data-a="ngTetas">${T('Tetaskan')}</button>` : `<button class="tb k2" data-a="peran">${T('Atur peran akun')}</button>`}</div>`;
+    if (!menetas) return `${kepalaL(T('Naga {0}', g.tahun))}<div class="gulir">${pilih}<svg class="telur${l.goyang ? ' goyang' : ''}" viewBox="80 110 230 280" aria-hidden="true">${G ? G.TELUR : ''}</svg><h2 class="judulbesar" style="text-align:center">${g.siap ? T('Siap menetas') : T('Masih di dalam telur')}</h2><p style="text-align:center">${g.siap ? T('{0} periode sudah selesai. Ada yang ingin keluar!', g.ruas.length) : g.telat ? T('Menunggu gaji Desember dicatat dulu.') : T('{0} dari 12 ruas sudah tumbuh. Naga menetas 31 Desember {1}.', g.ruas.length, g.tahun)}</p><section class="kotakputih" style="margin-top:16px"><div class="jenisperan" style="padding:0">${benda(sarang(uang.koin), 54)}<span>${T('Isi sarang sekarang')}<b class="gede">${rp(H.saldoPeran(X.D, 'sarang'))}</b></span></div>${ada('sarang').length ? '' : `<p>${T('Belum ada akun Sarang. Pilih dulu akun tabunganmu.')}</p>`}${g.ruas.length ? `<div class="baris jumlah"><b>${T('Masuk sarang tahun ini')}</b><b>${rp(g.total)}</b></div>` : ''}</section></div><div class="kaki">${g.siap ? `<button class="tb k2" data-a="ngTetas">${T('Tetaskan')}</button>` : `<button class="tb k2" data-a="peran">${T('Atur peran akun')}</button>`}</div>`;
     const i = l.i ?? 11, x = r[i], w = H.warnaRuas(x), n = G ? G.AREA.map((d, k) => `<path d="${d}" fill="transparent" stroke="${k === i ? '#fff' : 'none'}" stroke-width="7" stroke-linejoin="round"${r[k] ? ` data-a="ngRuas" data-v="${k}" role="button" aria-label="${bln(r[k])}" style="cursor:pointer"` : ''}/>`).join('') : '';
     const rin = x ? rincian(x) : [];
     return `${kepalaL(T('Naga {0}', g.tahun))}<div class="gulir">${pilih}<svg class="naga${l.lahir ? ' lahir' : ''}" viewBox="${G?.KOTAK || '0 0 10 10'}" role="group" aria-label="${T('Naga dengan {0} ruas, {1} di antaranya emas', g.ruas.length, g.emas)}">${bintang([[30, 54, 1.3], [112, 6, .9], [420, 210, 1.1], [0, 280, 1], [404, 420, 1.2], [20, 480, .9]])}<g class="layang">${G ? G.naga(r.map(H.warnaRuas), uang.koin, n) : ''}</g></svg>
@@ -233,7 +234,7 @@ ${l.diri ? `<div class="peringatan">${T('Cadangan sudah termasuk {0} untuk mengg
     if (x.batu) H.pinjaman(X.D, x.akhir).filter(y => y.sisa > 0).forEach(y => o.push([T('Batu: {0}', e(pinjamNama(y))), rp(y.sisa)]));
     return o;
   }
-  A.naga = async v => { const l = H.daftarNaga(X.D, X.KINI); masukLayar('naga', { tahun: +v || (l.find(x => x.siap && !(X.D.set.naga || []).includes(x.tahun)) || l[0])?.tahun }); if (!G) { G = await import('./naga.js').catch(() => null); if (atas()?.nama === 'naga') lapis(); } };
+  A.naga = async v => { const l = H.daftarNaga(X.D, X.KINI); masukLayar('naga', { tahun: +v || (nagaKini() || l[0])?.tahun }); if (!G) { G = await import('./naga.js').catch(() => null); if (atas()?.nama === 'naga') lapis(); } };
   A.ngTahun = v => { const l = atas(); l.tahun = +v; l.i = null; l.lahir = false; lapis(); };
   A.ngRuas = v => { atas().i = +v; atas().lahir = false; lapis(); };
   A.ngGeser = v => { const l = atas(), r = letak(H.daftarNaga(X.D, X.KINI).find(x => x.tahun === l.tahun)); let i = l.i ?? 11; do { i = (i + +v + 12) % 12; } while (!r[i]); l.i = i; l.lahir = false; lapis(); };
@@ -259,5 +260,5 @@ ${l.diri ? `<div class="peringatan">${T('Cadangan sudah termasuk {0} untuk mengg
     if (i === 'pjNama') l.x.nama = t.value; if (i === 'pjJml') l.x.jml = n(); if (i === 'pjDenda') l.x.denda = n(); if (i === 'pjKali') { t.value = t.value.replace(/\D/g, '').slice(0, 3); l.x.kali = +t.value; }
   }
   function berubah(t, l) { const c = t.dataset.c; if (c === 'ptPekan') { l.beda = t.checked; lapis(); } if (c === 'pjTempo') l.x.tempo = t.value; if (c === 'klPilih') { l.r[t.dataset.v].on = t.checked; lapis(); } }
-  return { tengah, status, galeri, mulaiGajian, masukan, berubah, berperan };
+  return { ajakan, tengah, status, galeri, mulaiGajian, masukan, berubah, berperan };
 }

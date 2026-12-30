@@ -261,3 +261,37 @@ export function gabungRiwayat(data, r) {
   data.tx = [...tx, ...data.tx]; if (tx.length) data.set.tabungLama = { ...r.tabungLama, ...data.set.tabungLama };
   return { jumlah: tx.length, akun: baru };
 }
+
+/* ---------- Penulisan catatan ---------- */
+// Catatan ditulis 'nama barang, keterangan'. Bagian sebelum koma menjadi pengenal barang untuk mengingat kategorinya.
+export const namaDasar = s => String(s || '').split(',')[0].replace(/\s+/g, ' ').trim();
+// Nama yang pernah dipakai beserta kategori yang paling sering, yang sering dan baru dipakai di depan
+export function daftarNama(data, jenis, kini) {
+  const m = new Map(), aktif = new Set(data.kategori.filter(k => k.jenis === jenis && !k.arsip).map(k => k.id)), baru = tambahHari(kini, -60);
+  data.tx.forEach(x => {
+    if (x.jenis !== jenis || x.rinci?.length || !aktif.has(x.kat)) return; const nama = namaDasar(x.cat), k = nama.toLowerCase(); if (!k) return;
+    const o = m.get(k) || { nama, n: 0, kat: {} }; o.nama = nama; o.n += x.tgl >= baru ? 3 : 1; o.kat[x.kat] = (o.kat[x.kat] || 0) + 1; m.set(k, o);
+  });
+  return [...m].map(([kunci, o]) => ({ kunci, nama: o.nama, n: o.n, kat: Object.entries(o.kat).sort((a, b) => b[1] - a[1])[0][0] })).sort((a, b) => b.n - a.n);
+}
+export function cariNama(daftar, teks, n = 6) {
+  const q = namaDasar(teks).toLowerCase(); if (!q) return daftar.slice(0, n);
+  return [...daftar.filter(x => x.kunci.startsWith(q)), ...daftar.filter(x => !x.kunci.startsWith(q) && x.kunci.includes(q))].filter(x => x.nama !== teks.trim()).slice(0, n);
+}
+// File perapian: aturan mengganti tulisan dan kategori. Jumlah uang, tanggal, dan akun tidak pernah berubah.
+export const rapikanSah = d => !!d && d.jenis === 'rapikan' && ['kategori', 'ganti', 'hapus', 'aturan'].every(k => Array.isArray(d[k])) && !!d.nama && d.kategori.every(k => /^[\w-]+$/.test(k.id) && /^#[0-9a-f]{6}$/i.test(k.warna)) && d.aturan.every(a => ['dari', 'kat', 'cat', 'ke'].every(k => typeof a[k] === 'string'));
+const samaNama = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase(), rapiCat = s => String(s || '').replace(/\s+/g, ' ').trim();
+const cariKat = (data, d, id) => { const l = data.kategori.filter(k => k.jenis === 'keluar'), nama = d.nama[id] || d.kategori.find(k => k.id === id)?.nama || ''; return l.find(k => k.id === id) || l.find(k => samaNama(k.nama, nama)); };
+export function rencanaRapi(data, d) {
+  return d.aturan.map((a, i) => {
+    const k = cariKat(data, d, a.kat), t = cariKat(data, d, a.ke), tx = k ? data.tx.filter(x => x.jenis === 'keluar' && !x.rinci?.length && x.kat === k.id && rapiCat(x.cat).toLowerCase() === a.dari && (x.cat !== a.cat || !t || x.kat !== t.id)) : [];
+    return { i, lama: rapiCat(tx[0]?.cat), baru: a.cat, dari: a.kat, ke: a.ke, pindah: a.kat !== a.ke, id: tx.map(x => x.id) };
+  }).filter(x => x.id.length).sort((a, b) => b.pindah - a.pindah || b.id.length - a.id.length);
+}
+export function rapikan(data, d, rencana) {
+  d.kategori.forEach(k => { const y = cariKat(data, d, k.id); if (!y) data.kategori.push({ ...k }); else delete y.arsip; });
+  const per = new Map(data.tx.map(x => [x.id, x]));
+  rencana.forEach(p => { const t = cariKat(data, d, p.ke); p.id.forEach(i => { const x = per.get(i); x.cat = p.baru; if (t) x.kat = t.id; }); });
+  d.ganti.forEach(([a, b]) => { const k = data.kategori.find(x => x.jenis === 'keluar' && samaNama(x.nama, a)); if (k && !data.kategori.some(x => x.jenis === 'keluar' && samaNama(x.nama, b))) k.nama = b; });
+  d.hapus.forEach(n => { const k = data.kategori.find(x => x.jenis === 'keluar' && samaNama(x.nama, n)); if (!k) return; if (pakaiKategori(data, k.id)) k.arsip = true; else data.kategori = data.kategori.filter(x => x !== k); });
+}
