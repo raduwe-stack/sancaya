@@ -1,0 +1,12 @@
+// Sancaya v1.0.0 - membuat aplikasi bisa dibuka tanpa internet
+// HP hanya menerima pembaruan kalau VERSI atau UJI di sini berubah (samakan dengan app.js). File baru harus ditambahkan ke BERKAS.
+const VERSI = '1.0.0', UJI = 1, AWALAN = 'sancaya-', NAMA = AWALAN + VERSI + (UJI ? '-uji' + UJI : '');
+const BERKAS = ['./', 'app.css', 'app.js', 'hitung.js', 'simpan.js', 'bawaan.js', 'manifest.webmanifest', 'font/bricolage.woff2', 'ikon/ikon-192.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(NAMA).then(c => c.addAll(BERKAS.map(u => new Request(u, { cache: 'reload' }))))));
+// Hanya cache milik aplikasi ini yang dihapus, karena alamatnya berbagi domain dengan aplikasi lain
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith(AWALAN) && n !== NAMA).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('message', e => { if (e.data === 'perbarui') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.open(NAMA).then(async c => (await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })) || fetch(e.request)));
+});

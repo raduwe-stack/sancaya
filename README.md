@@ -1,0 +1,26 @@
+# Sancaya
+
+Catatan keuangan pribadi yang mengikuti periode gajian. Aplikasi web (PWA) untuk HP, bisa dibuka tanpa internet. *Sañcaya* dalam bahasa Sanskerta berarti kumpulan atau simpanan yang dihimpun.
+
+Cara memasang ada di [PANDUAN.md](PANDUAN.md).
+
+## Data
+
+Semua catatan disimpan di memori HP (IndexedDB). Data hanya keluar dari HP kalau tombol **Cadangkan** atau **Baca nota** ditekan, dan tujuannya spreadsheet milik pengguna sendiri. Repo ini tidak berisi data keuangan, token, atau kunci. Jangan pernah menambahkannya.
+
+## Isi repo
+
+| File | Isi |
+|---|---|
+| `index.html`, `app.css`, `app.js` | Kerangka, tampilan, dan alur aplikasi |
+| `hitung.js` | Hitungan saldo, periode gaji, transaksi berulang, dan nota |
+| `simpan.js` | Memori HP dan sambungan ke spreadsheet |
+| `bawaan.js` | Kategori, ikon, warna, dan motif kartu |
+| `sw.js` | Mode tanpa internet |
+| `apps-script/Code.gs` | Penerima cadangan dan pembaca nota (Gemini) |
+| `uji/` | Uji otomatis: `node --test uji/*.test.mjs` |
+| `font/` | Huruf Bricolage Grotesque (lisensi OFL) |
+
+## Nomor versi
+
+Format `X.Y.Z`: X perbaikan besar, Y perbaikan di tanggal baru, Z perbaikan kecil di tanggal yang sama. Selama uji coba tetap `1.0.0`, dan `UJI` di `app.js` serta `sw.js` dinaikkan setiap ada perubahan.
