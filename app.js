@@ -3,7 +3,7 @@ import * as H from './hitung.js';
 import * as P from './simpan.js';
 import { IKON, KATEGORI, WARNA, MOTIF, AKUN_AWAL, gelap } from './bawaan.js';
 
-export const VERSI = '1.0.0', UJI = 1; // samakan dengan sw.js
+export const VERSI = '1.0.0', UJI = 2; // samakan dengan sw.js
 const $ = (s, r = document) => r.querySelector(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -262,11 +262,54 @@ LAPIS.desain = ({ a, foto }) => {
 <label class="f">Nama akun<input data-i="dNama" value="${e(a.nama)}" maxlength="24" autocomplete="off" placeholder="misalnya BCA"></label>${a.id ? '' : `<label class="f">Saldo awal<input data-i="dAwal" value="${e(a.awal)}" inputmode="numeric" placeholder="0"></label>`}
 <div class="f">Warna</div><div class="g6" role="radiogroup" aria-label="Warna">${WARNA.map(w => `<button role="radio" data-a="dWarna" data-v="${w[0]}" aria-checked="${!foto && a.warna === w[0]}" aria-label="${w[1]}" style="background:${w[0]}"></button>`).join('')}</div>
 <div class="f">Motif</div><div class="g6" role="radiogroup" aria-label="Motif">${MOTIF.map((m, i) => `<button role="radio" data-a="dMotif" data-v="${i}" aria-checked="${!foto && a.motif === i}" aria-label="${m[0]}"><svg viewBox="120 0 230 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${m[1]}"/></svg></button>`).join('')}</div>
-<div class="f" style="margin-bottom:8px">Atau pakai gambar kartumu</div><label class="tb l berkas">${foto ? 'Ganti gambar' : 'Pilih dari galeri'}<input type="file" accept="image/*" data-c="dFoto" aria-label="Pilih gambar kartu dari galeri"></label><p class="r k" style="margin-top:8px">Gambar hanya disimpan di HP ini. Tutup dulu nomor kartu, masa berlaku, dan CVV kalau kamu memotret kartu asli.</p>
+<div class="f" style="margin-bottom:8px">Atau pakai gambar kartumu</div><label class="tb l berkas">${foto ? 'Ganti gambar' : 'Pilih dari galeri'}<input type="file" accept="image/*" data-c="dFoto" aria-label="Pilih gambar kartu dari galeri"></label><p class="r k" style="margin-top:8px">Gambar hanya disimpan di HP ini. Nomor, nama, dan masa berlaku bisa dihapus setelah gambar dipilih.</p>${foto ? '<div class="dua2" style="margin-top:8px"><button class="tb" data-a="dGambar">Atur gambar</button><button class="tb" data-a="dLepas">Lepas gambar</button></div>' : ''}
 ${a.id ? `<div class="f">Lainnya</div><div class="dua2" style="margin-top:8px"><button class="tb" data-a="dNaik">Geser ke atas</button><button class="tb" data-a="dTurun">Geser ke bawah</button></div><button class="tb" style="margin-top:8px" data-a="dKoreksi">Samakan saldo dengan aslinya</button><button class="tb h" style="margin-top:8px" data-a="dHapus">Hapus akun</button>` : ''}</div><div class="kaki"><button class="tb u" data-a="dSimpan">Simpan</button></div>`;
 };
-async function gambarKartu(b) {
-  try { const m = await createImageBitmap(b), c = document.createElement('canvas'), r = 366 / 262, w = Math.min(m.width, m.height * r), h = w / r; c.width = 900; c.height = Math.round(900 / r); c.getContext('2d').drawImage(m, (m.width - w) / 2, 0, w, h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .85); } catch { kabar('Gambar ini tidak bisa dibuka.'); }
+// Atur gambar: geser, perbesar, hapus tulisan, samarkan
+const LG = 900, TG = 644;
+async function aturGambar(sumber) {
+  try {
+    const b = typeof sumber === 'string' ? await createImageBitmap(await (await fetchGambar(sumber))) : await createImageBitmap(sumber), l = { b, asli: b, z: 1, x: .5, y: .5, samar: 0, mode: 'geser', kecil: typeof sumber !== 'string' && b.width < 700 ? b.width : 0, sesudah: siapPotong };
+    masukLayar('potong', l);
+  } catch { kabar('Gambar ini tidak bisa dibuka.'); }
+}
+const fetchGambar = async u => { const t = atob(u.split(',')[1]), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
+LAPIS.potong = l => `${kepalaL('Atur gambar')}<div class="gulir"><canvas id="kp" width="${LG}" height="${TG}"></canvas><div class="seg" style="margin-top:12px">${[['geser', 'Geser'], ['hapus', 'Hapus tulisan']].map(m => `<button data-a="pMode" data-v="${m[0]}" aria-pressed="${l.mode === m[0]}">${m[1]}</button>`).join('')}</div>
+<p class="r k" style="margin-top:10px">${l.mode === 'geser' ? 'Geser gambar dengan jari, lalu perbesar bagian yang ingin dipakai.' : 'Usap di atas nomor, nama, atau logo. Bagian itu diisi dengan warna di sekitarnya.'}</p>
+${l.mode === 'geser' ? `<label class="f">Perbesar<input type="range" class="geseran" data-i="pZ" min="1" max="4" step=".02" value="${l.z}"></label>` : `<label class="f">Lebar usapan<input type="range" class="geseran" data-i="pL" min="20" max="120" value="${l.lebar || 56}"></label>`}
+<label class="f">Samarkan<input type="range" class="geseran" data-i="pS" min="0" max="40" value="${l.samar}"></label>
+${l.kecil ? `<div class="peringatan">Gambar ini hanya selebar ${l.kecil} piksel, jadi tampak buram. Pakai gambar minimal 900 piksel, atau naikkan Samarkan supaya menjadi latar yang halus.</div>` : ''}<div class="dua2" style="margin-top:12px"><button class="tb" id="pu" data-a="pUrung"${l.dulu?.length ? '' : ' disabled'}${l.mode === 'hapus' ? '' : ' hidden'}>Urungkan</button><button class="tb" data-a="pUlang">Dari awal</button></div></div><div class="kaki"><button class="tb u" data-a="pPakai">Pakai gambar ini</button></div>`;
+function lukisPotong(l, x, samar = l.samar) {
+  const s = Math.max(LG / l.b.width, TG / l.b.height) * l.z, w = l.b.width * s, h = l.b.height * s, a = [(LG - w) * l.x, (TG - h) * l.y, w, h];
+  x.imageSmoothingQuality = 'high'; x.filter = 'none'; x.drawImage(l.b, ...a);
+  if (samar) { x.filter = `blur(${samar}px)`; x.drawImage(l.b, ...a); x.filter = 'none'; }
+}
+const bakar = l => { const c = document.createElement('canvas'); c.width = LG; c.height = TG; lukisPotong(l, c.getContext('2d', { willReadFrequently: true }), 0); l.b = c; l.z = 1; l.x = l.y = .5; };
+// Mengisi bagian yang diusap dari tepi ke tengah memakai warna sekitarnya
+function isiSekitar(c, topeng) {
+  const x = c.getContext('2d', { willReadFrequently: true }), g = x.getImageData(0, 0, LG, TG), p = g.data, m = topeng.getContext('2d').getImageData(0, 0, LG, TG).data, k = new Uint8Array(LG * TG); let sisa = [];
+  for (let i = 0; i < k.length; i++) if (m[i * 4 + 3] > 20) { k[i] = 1; sisa.push(i); }
+  const semua = sisa, tetangga = (i, f) => { const X = i % LG, Y = (i / LG) | 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const u = X + a, v = Y + b; if (u >= 0 && v >= 0 && u < LG && v < TG && (a || b)) f(v * LG + u); } };
+  while (sisa.length) {
+    const lagi = [], isi = [];
+    for (const i of sisa) { let n = 0, r = 0, h = 0, b = 0; tetangga(i, j => { if (!k[j]) { n++; r += p[j * 4]; h += p[j * 4 + 1]; b += p[j * 4 + 2]; } }); if (n > 3) isi.push([i, r / n, h / n, b / n]); else lagi.push(i); }
+    if (!isi.length) break;
+    for (const [i, r, h, b] of isi) { p[i * 4] = r; p[i * 4 + 1] = h; p[i * 4 + 2] = b; k[i] = 0; } sisa = lagi;
+  }
+  for (let u = 0; u < 6; u++) for (const i of semua) { let n = 0, r = 0, h = 0, b = 0; tetangga(i, j => { n++; r += p[j * 4]; h += p[j * 4 + 1]; b += p[j * 4 + 2]; }); p[i * 4] = r / n; p[i * 4 + 1] = h / n; p[i * 4 + 2] = b / n; }
+  x.putImageData(g, 0, 0);
+}
+function siapPotong() {
+  const l = S.lapis.at(-1), k = $('#kp'); if (!k) return; const x = k.getContext('2d'), lukis = () => lukisPotong(l, x); lukis(); l.lukis = lukis;
+  let m, t; const at = v => { const b = k.getBoundingClientRect(); return [(v.clientX - b.left) / b.width * LG, (v.clientY - b.top) / b.height * TG]; };
+  k.onpointerdown = v => { if (!v.isPrimary) return; m = at(v); k.setPointerCapture(v.pointerId); if (l.mode === 'hapus') { t = document.createElement('canvas'); t.width = LG; t.height = TG; usap(m); } };
+  const usap = p => { const y = t.getContext('2d'); y.lineCap = 'round'; y.lineWidth = l.lebar || 56; y.strokeStyle = '#FF9CCF'; y.beginPath(); y.moveTo(...m); y.lineTo(p[0] + .1, p[1]); y.stroke(); lukis(); x.globalAlpha = .65; x.drawImage(t, 0, 0); x.globalAlpha = 1; };
+  k.onpointermove = v => {
+    if (!m || !v.isPrimary) return; const p = at(v);
+    if (l.mode === 'hapus') usap(p); else { const s = Math.max(LG / l.b.width, TG / l.b.height) * l.z, w = LG - l.b.width * s, h = TG - l.b.height * s, j = n => Math.min(1, Math.max(0, n)); if (w < -1) l.x = j(l.x + (p[0] - m[0]) / w); if (h < -1) l.y = j(l.y + (p[1] - m[1]) / h); lukis(); }
+    m = p;
+  };
+  k.onpointerup = k.onpointercancel = () => { if (m && t) { const d = document.createElement('canvas'); d.width = LG; d.height = TG; d.getContext('2d').drawImage(l.b, 0, 0); l.dulu = [...(l.dulu || []), d].slice(-6); isiSekitar(l.b, t); lukis(); $('#pu').disabled = false; } m = t = null; };
 }
 
 // Pengaturan
@@ -346,6 +389,9 @@ const A = {
   nTambah: () => { const l = S.lapis.at(-1); l.n.item.push({ nama: 'Barang baru', qty: 1, jml: 1000, kat: 'lain' }); l.buka = l.n.item.length - 1; lapis(); $('[data-i=nNama]')?.select(); }, nSelisih: () => { const n = S.lapis.at(-1).n; n.item.push({ nama: 'Selisih nota', qty: 1, jml: n.total - H.jumlahNota(n), kat: 'lain' }); lapis(); }, nSimpan: () => simpanNota(S.lapis.at(-1).n),
   // akun
   akunBaru, desain: v => masukLayar('desain', { a: structuredClone(akun(v)), foto: GB[v] || null }), dWarna: v => { const l = S.lapis.at(-1); l.a.warna = v; l.foto = null; lapis(); }, dMotif: v => { const l = S.lapis.at(-1); l.a.motif = +v; l.foto = null; lapis(); },
+  dGambar: () => aturGambar(S.lapis.at(-1).foto), dLepas: () => { S.lapis.at(-1).foto = null; lapis(); },
+  pMode: v => { const l = S.lapis.at(-1); if (v === 'hapus' && l.mode !== 'hapus') { bakar(l); l.dulu = []; } l.mode = v; lapis(); }, pUlang: () => { const l = S.lapis.at(-1); Object.assign(l, { b: l.asli, z: 1, x: .5, y: .5, samar: 0, mode: 'geser', dulu: [] }); lapis(); }, pUrung: () => { const l = S.lapis.at(-1); if (l.dulu?.length) l.b = l.dulu.pop(); l.lukis(); $('#pu').disabled = !l.dulu?.length; },
+  pPakai: async () => { S.lapis.at(-1).lukis(); const g = $('#kp').toDataURL('image/jpeg', .88); await kembali(); S.lapis.at(-1).foto = g; lapis(); },
   dSimpan: async () => { const { a, foto } = S.lapis.at(-1); a.nama = a.nama.trim(); if (!a.nama) return kabar('Isi nama akunnya.'); const baru = !a.id; if (baru) { a.id = id(); a.awal = +a.awal || 0; } if ((GB[a.id] || null) !== foto) { await P.simpanGambar(a.id, foto).catch(() => kabar('Gambar tidak tersimpan, memori HP mungkin penuh.')); if (foto) GB[a.id] = foto; else delete GB[a.id]; } await keluarSemua(); S.buka = a.id; ubah(() => { if (baru) D.akun.push(a); else D.akun[D.akun.findIndex(x => x.id === a.id)] = a; }); },
   dNaik: () => geser(-1), dTurun: () => geser(1),
   dKoreksi: async () => { const a = akun(S.lapis.at(-1).a.id), s = H.saldo(D, a); let n = s; const j = tanya('Saldo sebenarnya berapa?', `Di aplikasi tercatat ${rp(s)}. Selisihnya dicatat sebagai koreksi, bukan pengeluaran.`, [['Samakan', 1, 'u'], ['Batal', 0, 'p']], `<label class="f">Saldo ${e(a.nama)}<input id="kj" inputmode="numeric" value="${f(s)}"></label>`); $('#kj').oninput = x => { n = angka(x.target); }; if (!await j || n === s) return; await keluarSemua(); ubah(() => { D.tx.push({ id: id(), tgl: KINI, jenis: 'koreksi', akun: a.id, jml: n - s }); }, `Saldo ${a.nama} menjadi ${rp(n)}`); },
@@ -373,6 +419,7 @@ document.addEventListener('input', v => {
   const t = v.target, l = S.lapis.at(-1), i = t.dataset.i, m = t.dataset.m;
   if (m) { if (m === 'tgl') M.tgl = t.value; else if (m.startsWith('nama')) M.akun[m.slice(4)].nama = t.value; else { const n = angka(t); M.akun[m.slice(4)].awal = t.value ? n : ''; } }
   if (i === 'cari') { S.cari = t.value; const p = t.selectionStart; gambar(); const c = $('#cari'); c.focus(); c.setSelectionRange(p, p); }
+  if (i === 'pZ') { l.z = +t.value; l.lukis(); } if (i === 'pS') { l.samar = +t.value; l.lukis(); } if (i === 'pL') l.lebar = +t.value;
   if (i === 'cat') l.x.cat = t.value; if (i === 'nToko') l.n.toko = t.value; if (i === 'nNama') l.n.item[l.buka].nama = t.value;
   if (i === 'dNama') { l.a.nama = t.value; $('#cn').textContent = t.value || 'Nama akun'; } if (i === 'dAwal') l.a.awal = angka(t); if (i === 'kNama') l.k.nama = t.value; if (i === 'wUrl') l.url = t.value; if (i === 'wToken') l.token = t.value;
 });
@@ -381,10 +428,10 @@ document.addEventListener('change', async v => {
   if (c === 'tgl') l.x.tgl = t.value; if (c === 'mulai') l.x.mulai = t.checked;
   if (c === 'nTgl') { l.n.tgl = t.value && t.value <= KINI ? t.value : KINI; l.n.tglRagu = false; lapis(); } if (c === 'nJml') { l.n.item[l.buka].jml = H.bulat(t.value.replace(/[^\d-]/g, '')); lapis(); } if (c === 'nKat') { l.n.item[l.buka].kat = t.value; lapis(); }
   if (c === 'foto' && b) { $('#dlg').close(); mintaFoto(b); }
-  if (c === 'dFoto' && b) { const g = await gambarKartu(b); if (g) { l.foto = g; lapis(); } }
+  if (c === 'dFoto' && b) { t.value = ''; aturGambar(b); }
   if (c === 'bukaBerkas' && b) { $('#dlg').close(); try { await pakaiData(JSON.parse(await b.text()), 'file ini'); } catch (x) { tanya('File tidak bisa dibuka', x instanceof SyntaxError ? 'Ini bukan file cadangan Sancaya. Data di HP tidak diubah.' : x.message, [['Tutup', 0, 'g']]); } }
 });
-const ketik = t => t.matches?.('.layar input:not([type=date]):not([type=file]):not([type=checkbox])');
+const ketik = t => t.matches?.('.layar input:not([type=date]):not([type=file]):not([type=checkbox]):not([type=range])');
 document.addEventListener('focusin', v => { if (ketik(v.target)) $('.layar')?.classList.add('ngetik'); });
 document.addEventListener('focusout', v => { if (ketik(v.target)) setTimeout(() => { if (!ketik(document.activeElement)) $('.layar')?.classList.remove('ngetik'); }, 120); });
 document.addEventListener('keydown', v => { if (v.key === 'Enter' && v.target.matches('input')) v.target.blur(); });
