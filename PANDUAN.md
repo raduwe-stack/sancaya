@@ -64,3 +64,12 @@ Pencatatan dan cadangan langsung bisa dipakai. Khusus **foto nota**, skrip di sp
 1. Buka spreadsheet Sancaya di akun Google pribadi, lalu **Ekstensi > Apps Script**.
 2. Ganti seluruh isi `Code.gs` dengan isi terbaru dari `apps-script/Code.gs` di repo ini, lalu simpan.
 3. Pilih **Deploy > Kelola deployment**, tekan ikon pensil, pilih **Versi baru**, lalu **Deploy**. Alamat dan token tidak berubah.
+
+## Memakai Sanca untuk menabung
+
+1. Buka **Jejak**, ketuk **Atur peran akun**, lalu pilih peran tiap akun: **Bekal** (belanja sehari-hari), **Cadangan** (tagihan dan penolong), atau **Sarang** (tabungan).
+2. Saat gaji dicatat, simpan sisa bulan lalu ke Sarang, lalu bagi gajinya. Pembagian terakhir diingat.
+3. Hari yang tidak melewati patokan mendapat sisik emas. Kalau ada kejadian tak terduga, ketuk **Ya, atur** atau ketuk harinya di Jejak.
+4. Sanca membesar setiap kali satu periode gaji selesai dengan tabungan. Naga menetas mulai 31 Desember, satu ruas untuk satu periode gaji.
+
+Aplikasi hanya mencatat. Uangnya tetap perlu dipindahkan di aplikasi bank.

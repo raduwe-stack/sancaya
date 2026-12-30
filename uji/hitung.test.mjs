@@ -80,12 +80,54 @@ test('cadangan rusak ditolak', () => {
   assert.ok(H.dataSah(dasar())); assert.ok(!H.dataSah({})); assert.ok(!H.dataSah(null)); const j = dasar(); j.akun[0].warna = 'red"><b>'; assert.ok(!H.dataSah(j));
   assert.ok(!H.dataSah(dasar({ tx: [{ id: 'a', tgl: '2026-12-30', jml: 5, akun: 'hilang', jenis: 'keluar' }] })));
 });
-test('jejak: jumlah hari, hari ini, dan hari boros', () => {
-  const d = dasar(); d.tx = [['2026-12-25', 50000], ['2026-12-27', 50000], ['2026-12-28', 400000]].map(([tgl, jml]) => ({ jenis: 'keluar', akun: 'd', tgl, jml, kat: 'makan' }));
-  const j = H.jejak(d, '2026-12-30'); assert.equal(j.n, 6); assert.equal(j.N, 31); assert.equal(j.hari[3], 400000); assert.ok(j.kuat[3] >= .68 && j.kuat[0] < .24 && j.kuat[1] === 0);
-  const t = H.jejak(d, '2027-01-28'); assert.equal(t.n, 35); assert.equal(t.N, 35); // gaji terlambat: jalurnya memanjang
-});
 test('sen dijumlahkan tanpa sisa pembulatan', () => {
   const d = dasar({ akun: [{ id: 'd', awal: 0 }] }); d.tx = [.1, .2, 15.5].map(jml => ({ jenis: 'masuk', akun: 'd', tgl: '2026-12-30', jml }));
   assert.equal(H.saldo(d, d.akun[0]), 15.8);
+});
+// Contoh dari pembahasan: gaji 4 juta, B 1,5 juta, C 500 ribu, A 2 juta
+const tiga = () => { const d = dasar({ akun: [{ id: 'a', nama: 'A', awal: 0, peran: 'bekal' }, { id: 'b', nama: 'B', awal: 0, peran: 'cadangan' }, { id: 'c', nama: 'C', awal: 0, peran: 'sarang' }] }); const t = (tgl, jenis, akun, jml, x = {}) => d.tx.push({ id: id(), tgl, jenis, akun, jml, kat: 'makan', ...x });
+  t('2026-12-25', 'masuk', 'a', 4000000); t('2026-12-25', 'transfer', 'a', 1500000, { ke: 'b' }); t('2026-12-25', 'transfer', 'a', 500000, { ke: 'c' }); return { d, t }; };
+test('patokan: bekal dibagi jumlah hari, hari hemat mendapat emas', () => {
+  const { d, t } = tiga(); t('2026-12-25', 'keluar', 'a', 60000); t('2026-12-26', 'keluar', 'a', 110000); t('2026-12-27', 'keluar', 'b', 800000);
+  const j = H.jejak(d, '2026-12-28'); assert.equal(j.N, 31); assert.equal(j.n, 4); assert.equal(j.hari[0].patokan, 64000); assert.equal(j.bekal, 1830000);
+  assert.deepEqual(j.hari.slice(0, 4).map(h => h.jenis), ['emas', 'lebih', 'emas', 'emas']); // kost dibayar dari cadangan, jadi hari ke-3 tetap hemat
+  assert.equal(j.hari[1].lebih, 46000); assert.equal(j.hari[2].patokan, H.sen(64000 - 46000 / 29)); assert.equal(j.emas, 2); assert.equal(j.hari[10].jenis, 'nanti');
+});
+test('kejadian tak terduga: jatah besok, bagi rata, atau cadangan', () => {
+  const a = tiga(); a.t('2026-12-26', 'keluar', 'a', 110000); a.d.duga = { '2026-12-26': 'besok' }; let j = H.jejak(a.d, '2026-12-28');
+  assert.deepEqual(j.hari.slice(1, 4).map(h => h.patokan), [64000, 18000, 64000]); assert.equal(j.hari[1].jenis, 'perak');
+  const b = tiga(); b.t('2026-12-26', 'keluar', 'a', 110000); b.t('2026-12-26', 'transfer', 'b', 46000, { ke: 'a', duga: true }); b.d.duga = { '2026-12-26': 'cadangan' }; j = H.jejak(b.d, '2026-12-28');
+  assert.deepEqual(j.hari.slice(1, 4).map(h => h.patokan), [64000, 64000, 64000]); assert.equal(j.hari[1].lebih, 0);
+});
+test('patokan sendiri dan akhir pekan berlaku mulai tanggal disimpan', () => {
+  const { d } = tiga(); d.set.patokan = [{ tgl: '2026-12-27', hari: 50000, pekan: 100000 }]; const j = H.jejak(d, '2026-12-28'); // 27 Des 2026 hari Minggu
+  assert.deepEqual(j.hari.slice(1, 4).map(h => h.patokan), [64000, 100000, 50000]);
+});
+test('bekal menipis: patokan tidak boleh melebihi uang yang tersisa', () => { const { d, t } = tiga(); t('2026-12-26', 'keluar', 'a', 1970000); const j = H.jejak(d, '2026-12-28'); assert.equal(j.hari[3].patokan, 0); const k = tiga(); k.t('2027-01-16', 'keluar', 'a', 2000000); k.t('2027-01-17', 'transfer', 'b', 400000, { ke: 'a' }); assert.ok(H.jejak(k.d, '2027-01-17').hari[23].patokan <= 50000); });
+test('cadangan: tagihan dan cicilan dikunci, sisanya aman diambil', () => {
+  const { d, t } = tiga(); t('2026-12-27', 'keluar', 'b', 800000); d.ulang = [{ id: 'u', nama: 'Pulsa', jml: 100000, jenis: 'keluar', akun: 'b', pola: 'bulan', mulai: '2026-12-10', terakhir: '2026-12-10', aktif: true }];
+  let c = H.cadangan(d, '2026-12-28'); assert.deepEqual([c.isi, c.kunci, c.aman], [700000, 100000, 600000]);
+  d.pinjam = [{ id: 'p', jenis: 'cicilan', nama: 'Paylater', jml: 300000, kali: 3, tgl: '2026-12-20', tempo: '2027-01-06' }]; c = H.cadangan(d, '2026-12-28'); assert.equal(c.aman, 300000);
+});
+test('pinjaman: sisa, jatuh tempo berikutnya, dan lunas dihitung dari pembayaran', () => {
+  const { d, t } = tiga(); d.pinjam = [{ id: 'p', jenis: 'cicilan', nama: 'P', jml: 300000, kali: 3, tgl: '2026-12-20', tempo: '2027-01-31' }, { id: 's', jenis: 'sebentar', nama: 'Andi', jml: 50000, tgl: '2026-12-28', tempo: '2026-12-29' }];
+  t('2026-12-28', 'pinjam', 'a', 50000, { pinjam: 's' }); assert.equal(H.saldoPeran(d, 'bekal'), 2050000); assert.equal(H.keluar(d.tx), 0); assert.equal(H.masuk(d.tx), 4000000);
+  assert.equal(H.belumLunas(d).reduce((a, x) => a + x.sisa, 0), 950000); t('2026-12-29', 'bayar', 'a', 50000, { pinjam: 's' }); t('2027-01-31', 'keluar', 'b', 300000, { pinjam: 'p' });
+  const l = H.belumLunas(d); assert.equal(l.length, 1); assert.equal(l[0].kali, 2); assert.equal(l[0].tempo, '2027-02-28'); assert.equal(H.keluar(d.tx), 300000);
+});
+test('tabungan: sisa saat gajian milik periode lama, Sanca tumbuh, tidak pernah mengecil', () => {
+  const { d, t } = tiga(); t('2027-01-25', 'masuk', 'a', 4000000, { mulai: true }); t('2027-01-25', 'transfer', 'a', 200000, { ke: 'c', sisa: true }); t('2027-01-25', 'transfer', 'b', 600000, { ke: 'c', sisa: true }); t('2027-01-25', 'transfer', 'a', 500000, { ke: 'c' });
+  const l = H.tabungan(d, '2027-01-30'); assert.deepEqual(l.map(x => [x.tabung, x.tutup]), [[1300000, true], [500000, false]]); assert.equal(H.tumbuh(d, '2027-01-30'), 1);
+});
+test('naga: 12 periode menurut bulan gajian, menetas 31 Desember, menunggu kalau gaji Desember terlambat', () => {
+  const { d, t } = tiga(); for (let i = 1; i <= 11; i++) t(H.tanggalBulan(2026, 11 + i, 25), 'masuk', 'a', 1, { mulai: true });
+  let n = H.daftarNaga(d, '2027-12-31')[0]; assert.equal(n.tahun, 2027); assert.equal(n.ruas.length, 11); assert.equal(n.siap, false); assert.equal(n.telat, true);
+  t('2027-12-23', 'masuk', 'a', 1, { mulai: true }); assert.equal(H.daftarNaga(d, '2027-12-30').find(x => x.tahun === 2027).siap, false); n = H.daftarNaga(d, '2027-12-31').find(x => x.tahun === 2027);
+  assert.equal(n.siap, true); assert.deepEqual(n.ruas.map(x => x.bulan), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); assert.equal(n.total, 500000);
+});
+test('riwayat lama digabung tanpa mengubah saldo, tidak dobel, akun baru ditambahkan', () => {
+  const { d } = tiga(), r = { jenis: 'riwayat', akun: [{ id: 'mandiri', nama: 'a', awal: 100, warna: '#5427D6', peran: 'bekal' }, { id: 'krom', nama: 'Krom', awal: 0, warna: '#5427D6', peran: 'sarang' }], kategori: [{ id: 'makan', nama: 'Makan & minum', jenis: 'keluar', warna: '#5427D6' }, { id: 'hiburan', nama: 'Hiburan', jenis: 'keluar', warna: '#5427D6' }], tabungLama: { '2026-11-25': 2000 },
+    tx: [{ id: 'r1', tgl: '2026-11-25', jenis: 'masuk', akun: 'mandiri', jml: 9000, mulai: true, kat: 'makan' }, { id: 'r2', tgl: '2026-11-26', jenis: 'transfer', akun: 'mandiri', ke: 'krom', jml: 2000 }, { id: 'r3', tgl: '2026-12-26', jenis: 'keluar', akun: 'mandiri', jml: 5, kat: 'hiburan' }] };
+  assert.ok(H.riwayatSah(r)); const s = H.saldo(d, d.akun[0]); assert.deepEqual(H.gabungRiwayat(d, r), { jumlah: 2, akun: 1 }); assert.equal(H.saldo(d, d.akun[0]), s); assert.equal(H.saldo(d, d.akun.find(a => a.nama === 'Krom')), 2000);
+  assert.equal(H.gabungRiwayat(d, r).jumlah, 0); assert.ok(d.tx.every(x => d.akun.some(a => a.id === x.akun))); assert.equal(H.tabungan(d, '2026-12-28')[0].tabung, 2000);
 });

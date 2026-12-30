@@ -16,6 +16,8 @@ Semua catatan disimpan di memori HP (IndexedDB). Data hanya keluar dari HP kalau
 | `hitung.js` | Hitungan saldo, periode gaji, transaksi berulang, dan nota |
 | `uang.js` | 12 mata uang dan cara menulis angkanya. Menambah mata uang cukup satu baris |
 | `sanca.js` | Sanca: gambar, gerak, layar Jejak, dan layar pembuka |
+| `tabung.js` | Layar menabung: peran akun, patokan harian, bagi gaji, ganti kulit, cadangan, pinjaman, dan naga akhir tahun |
+| `gambar.js`, `naga.js` | Gambar Sanca, benda, dan naga. `naga.js` baru dimuat saat layar naga dibuka |
 | `simpan.js` | Memori HP dan sambungan ke spreadsheet |
 | `bawaan.js` | Kategori, ikon, warna, dan motif kartu |
 | `bahasa.js` | Kamus Indonesia dan Inggris. Teks baru ditulis dengan `T('teks Indonesia')`, lalu terjemahannya ditambahkan di sini |

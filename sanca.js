@@ -108,13 +108,14 @@ export class Jejak extends Mesin {
     r.innerHTML = `<div class="hujan" hidden></div><svg viewBox="0 0 390 396" aria-hidden="true"><g data-p="dunia"><g data-p="koin"></g><path data-p="badan" fill="#A5E1FA"/><path data-p="belang" fill="#2A7FD0"/></g></svg><div data-p="hari" class="jhari"></div><svg viewBox="0 0 390 396" aria-hidden="true" class="muka"><g data-p="kepala">${WAJAH}</g></svg><button data-p="sapa" class="sapa" data-a="sapa"></button><div data-p="nota" class="jnota"></div><div data-p="kata" class="jkata" data-on="0" role="status"></div>`;
     super(r); this.w = new Wajah(Q(r, 'kepala'));
     ['badan', 'belang', 'kepala', 'koin', 'dunia', 'hari', 'nota', 'kata', 'sapa'].forEach(n => { this[n + '_'] = Q(r, n); });
-    Object.assign(this, { v: 0, fase: 0, k: 0, kc: 0, loncat: 0, ho: 1, telan: null, lompat: 0, besar: 0.44, peluk: 0, pv: 0, miring: 0, nt: null, giliran: 0, ukuran: 1, kuat: [], tampil: [], N: 30, n: 1, L: JARAK / 30, h: 0, h0: 0, ekor: 0 });
+    Object.assign(this, { v: 0, fase: 0, k: 0, kc: 0, loncat: 0, ho: 1, telan: null, lompat: 0, besar: 0.44, peluk: 0, pv: 0, miring: 0, nt: null, giliran: 0, g: 0, ukuran: 1, kuat: [], tampil: [], N: 30, n: 1, L: JARAK / 30, h: 0, h0: 0, ekor: 0 });
   }
   di(n) { return AWAL + (n - 1) * this.L; }
   // Data dari app.js: { kunci, n, N, hari, kuat, tagih, koin, kata, nama(i) }. `dari` = hari terakhir kali dilihat.
   isi(d, dari) {
     if (this.d && (this.pesta || this.keluar) && d !== this.lama) { this.tunggu = d; return; }
     const baru = !this.d || this.d.kunci !== d.kunci || this.d.N !== d.N, n0 = this.n;
+    if (!this.d && !this.g) this.g = d.besar;
     this.d = d; this.N = d.N; this.kuat = d.kuat;
     if (this.kn !== d.koin) { this.kn = d.koin; this.koin_.innerHTML = koin(d.koin); this.r.firstChild.innerHTML = [[14, 24, 0], [48, 16, .9], [330, 22, .4], [358, 18, 1.3]].map(([x, z, t]) => `<span style="left:${x}px;animation-delay:${t}s">${gambarKoin(d.koin, z)}</span>`).join(''); }
     if (baru) {
@@ -128,23 +129,23 @@ export class Jejak extends Mesin {
   ulang() { this.tw = []; this.sibuk = this.pesta = this.keluar = false; this.tahan = null; this.tunggu = this.nt = this.telan = null; this.k = this.kc = this.loncat = this.lompat = 0; this.ho = 1; this.r.firstChild.hidden = true; const w = this.w; w.keBuka = 1; w.kkaget = 0; w.kmul = 0.35; w.klx = 2; w.kly = 0; this.diam(); }
   taruh(n) { this.n = n; this.h = this.h0 = this.di(n); this.ekor = this.di(1) - 22; }
   papan() {
-    this.tb.forEach((e, i) => { const v = this.kuat[i], l = i < this.n - 1; e.className = i === this.n - 1 ? 'kini' : !l ? (this.d.tagih.has(i) ? 'tagih' : 'nanti') : v >= .68 ? 'boros' : v >= .24 ? 'sedang' : 'hemat'; });
+    this.tb.forEach((e, i) => { const l = i < this.n - 1; e.className = i === this.n - 1 ? 'kini' : !l ? (this.d.tagih.has(i) ? 'tagih' : 'nanti') : this.d.jenis[i]; });
   }
   bilang(t, ms) { clearTimeout(this.tk); this.kata_.textContent = t; this.kata_.dataset.on = '1'; this.tk = setTimeout(() => this.diam(), ms || 3000); }
   diam() { clearTimeout(this.tk); this.kata_.dataset.on = '0'; }
   lirik(i) { if (this.pesta || this.keluar) return; const p = di(this.di(i + 1)), q = di(this.h); this.w.klx = jepit((p[0] - q[0]) / 18, -8, 8); this.w.kly = jepit((p[1] - q[1]) / 18, -7, 8); }
   async pindah(n, tunda) {
-    const a = this.h, b = this.di(n), w = this.w, jauh = n - this.n, kemarin = this.kuat[n - 2] || 0; this.sibuk = true;
+    const a = this.h, b = this.di(n), w = this.w, jauh = n - this.n, kemarin = this.d.jenis[n - 2]; this.sibuk = true;
     this.diam(); w.keBuka = 1; w.kkaget = 0;
     await this.main(1, () => {}, tunda); w.klx = 7 * (Math.cos(di(b)[2]) >= 0 ? 1 : -1); w.kly = 2; w.lidah = 1;
     await this.main(Math.min(3600, 1250 + 200 * jauh), u => { this.h = LR(a, b, mulus(u)) - 5 * Math.pow(Math.sin(Math.PI * Math.min(1, u / 0.34)), 2); const d = jepit(Math.floor((this.h - AWAL) / this.L + 1.4), 1, n); if (d !== this.n) { this.n = d; this.papan(); } });
     this.n = n; this.papan(); w.klx = 2; w.kly = 0; this.sibuk = false;
-    this.bilang(kemarin >= .68 ? T('Kemarin kekenyangan. Hari ini pelan-pelan, ya.') : !this.d.hari[n - 2] ? T('Kemarin tidak belanja. Badanku ringan!') : this.d.kata[1]);
+    this.bilang(kemarin === 'emas' ? T('Kemarin hemat. Dapat satu sisik emas!') : kemarin === 'lebih' ? T('Kemarin kekenyangan. Hari ini pelan-pelan, ya.') : kemarin === 'perak' ? T('Kemarin ada kejadian tak terduga. Tidak apa-apa, lanjut lagi.') : this.d.kata[1]);
   }
   // Menelan belanjaan yang baru dicatat. `kuat` hari ini ditahan dulu sampai tertelan.
   async makan(nama, jumlah) {
     if (this.sibuk || this.pesta || this.keluar) return;
-    const w = this.w, i = this.n - 1, p = di(this.h), besar = this.kuat[i] >= .68; this.sibuk = true; this.tahan = i;
+    const w = this.w, i = this.n - 1, p = di(this.h), besar = this.d.jenis[i] === 'lebih'; this.sibuk = true; this.tahan = i;
     this.diam(); w.keBuka = 1; w.kkaget = besar ? 1 : 0; w.kly = 8; this.nota_.textContent = nama;
     this.main(10, () => { w.kmul = 1.15; }, 260);
     await this.main(900, u => { const e = u * u * (3 - 2 * u); this.nt = [LR(195, p[0], e), LR(408, p[1] + 10, e) - 46 * Math.sin(Math.PI * u), LR(1, 0.12, u * u * u), u]; w.klx = jepit((this.nt[0] - p[0]) / 18, -8, 8); w.kly = jepit((this.nt[1] - p[1]) / 18, -6, 8); });
@@ -173,7 +174,7 @@ export class Jejak extends Mesin {
       if (!kabur && this.h > AKHIR - 190) { kabur = true; w.kkaget = 0.8; w.klx = -4; w.kly = -7; this.main(1000, v => { this.kc = mulus(v); this.loncat = 34 * Math.sin(Math.PI * v); }); this.main(800, v => { this.ho = 1 - mulus(v); }, 250); this.main(10, () => { w.kkaget = 0; }, 900); }
       if (u > 0.86) { w.keBuka = 0; w.kly = 0; w.klx = 0; }
     });
-    this.pv += 1.5; w.dorong(2.2); w.kmul = 0.9; this.r.firstChild.hidden = false; this.sibuk = false; this.bilang(T('Horee, gajian! Kita mulai lagi, ya.'), 4200);
+    this.pv += 1.5; w.dorong(2.2); w.kmul = 0.9; this.r.firstChild.hidden = false; this.sibuk = false; this.bilang(T('Horee, gajian! Yuk, simpan sisanya.'), 4200);
   }
   async mulaiBaru(d) {
     const w = this.w; this.pesta = false; this.keluar = true; this.sibuk = true; this.tw = []; this.lompat = 0; this.diam(); this.r.firstChild.hidden = true; w.keBuka = 1; w.kmul = 0.35; w.klx = -7;
@@ -183,7 +184,7 @@ export class Jejak extends Mesin {
     this.h = this.h0 = 20; this.ekor = 0; this.ho = 0; this.n = 1; this.papan();
     this.main(600, u => { this.ho = mulus(u); }); w.klx = 7; w.lidah = 1; const b = this.di(1);
     await this.main(1700, u => { this.h = LR(20, b, mulus(u)); this.ekor = LR(0, b - 22, mulus(u)); }, 150);
-    w.klx = 2; w.dorong(1.6); this.sibuk = false; if (this.d.n > 1) await this.pindah(this.d.n); this.bilang(T('Badanku kecil lagi. Yuk mulai!'));
+    w.klx = 2; w.dorong(1.6); this.sibuk = false; if (this.d.n > 1) await this.pindah(this.d.n); this.bilang(T('Kulit baru, semangat baru. Yuk mulai!'));
   }
   hitung(dt) {
     const diam = redam() ? 0 : 1, v = Math.abs(this.h - this.h0) / dt; this.h0 = this.h;
@@ -191,8 +192,8 @@ export class Jejak extends Mesin {
     this.geli = diam * (0.9 + 6.2 * (1 - Math.exp(-this.v / 70))) * (1 - this.k);
     this.fase += dt * (1.5 + Math.min(4.5, this.v / 60));
     this.pv += (-120 * this.peluk - 7 * this.pv) * dt; this.peluk += this.pv * dt;
-    this.miring = dekat(this.miring, Math.sin(this.h / 22 - this.fase) * this.geli * 1.25 * (1 - this.k), dt, 0.06);
-    this.besar = dekat(this.besar, LR(0.44 + 0.1 * (this.tampil[this.n - 1] || 0), 0.92, this.k), dt, 0.12);
+    this.g = dekat(this.g, this.d ? this.d.besar : 0, dt, 0.6); this.miring = dekat(this.miring, Math.sin(this.h / 22 - this.fase) * this.geli * 1.25 * (1 - this.k), dt, 0.06);
+    this.besar = dekat(this.besar, LR(0.44 + 0.1 * this.g + 0.08 * (this.tampil[this.n - 1] || 0), 0.92, this.k), dt, 0.12);
     this.ramai = this.v > 4 || Math.abs(this.w.sv) > 0.05 || Math.abs(this.pv) > 0.02 || this.w.kd > 0;
     for (let i = 0; i < this.kuat.length; i++) { const d = this.kuat[i] - (this.tampil[i] || 0); if (i !== this.tahan && Math.abs(d) > 0.001) { this.tampil[i] = dekat(this.tampil[i] || 0, this.kuat[i], dt, 0.28); this.ramai = true; } }
     this.w.maju(dt);
@@ -203,7 +204,7 @@ export class Jejak extends Mesin {
     for (let i = 0; i <= N; i++) {
       const u = len * i / N, s = h - u, p = di(s), o = this.geli * Math.sin(s / 22 - this.fase) * Math.min(1, (u + 8) / 70);
       A.push([p[0] - Math.sin(p[2]) * o, p[1] + Math.cos(p[2]) * o, p[2]]);
-      let w = 27; const c = (s - AWAL) / this.L;
+      let w = 27 + 8 * this.g; const c = (s - AWAL) / this.L;
       for (let j = Math.max(0, Math.floor(c) - 1); j <= Math.min(this.N - 1, Math.floor(c) + 2); j++) if (this.tampil[j] > 0) w += this.tampil[j] * 40 * Math.exp(-Math.pow((s - this.di(j + 1)) / (20 * this.ukuran), 2));
       if (this.telan) w += 17 * this.telan[1] * (1 - this.telan[0]) * Math.exp(-Math.pow((u - this.telan[0] * Math.min(len, 260)) / 17, 2));
       W.push(Math.min(60, w) * Math.sqrt(jepit((len - u + 3) / 26, 0, 1)));
