@@ -151,3 +151,18 @@ test('kategori dibaca dari keterangan, nama yang sama, lalu kata kunci', () => {
   assert.equal(b('Tiket konser'), 'hiburan?'); assert.equal(b('Karcis bus Solo'), 'transport?'); assert.equal(b('Kereta api'), 'transport?'); assert.equal(b('Tiket'), '?'); assert.equal(b('Es zeta'), 'jajan?'); assert.equal(b('Nasi telur'), 'makan?'); assert.equal(b('Telur ayam'), 'sembako?'); assert.equal(b('Zeta'), 'jajan?'); assert.equal(b('Qwerty'), '?');
   assert.equal(H.tebakKunci('Baju', kat), ''); // kategori yang tidak dimiliki tidak ditebak
 });
+
+test('bulan kalender berganti sendiri tiap tanggal 1 tanpa mengubah periode gajian', () => {
+  const d = dasar({ set: { tglGaji: 1, periodeAwal: '2026-12-01', kalender: true } });
+  assert.deepEqual(H.periode(d, '2026-12-31', '2026-12-31'), { awal: '2026-12-01', akhir: '2026-12-31', kira: '2027-01-01', buka: true });
+  assert.equal(H.isiBulan(d, '2026-12-31'), 0); assert.equal(H.isiBulan(d, '2027-03-05'), 3); assert.equal(H.isiBulan(d, '2027-03-31'), 0);
+  assert.deepEqual(H.awalPeriode(d), ['2026-12-01', '2027-01-01', '2027-02-01', '2027-03-01']);
+  assert.equal(H.periode(d, '2027-02-10', '2027-03-05').akhir, '2027-02-28'); assert.equal(H.periode(d, '2027-03-05', '2027-03-05').kira, '2027-04-01');
+  // beralih ke gajian: bulan yang sudah lewat tetap
+  delete d.set.kalender; d.set.tglGaji = 28; d.tx.push({ id: 'g', tgl: '2027-03-28', jenis: 'masuk', akun: d.akun[0].id, jml: 1, kat: 'gaji', mulai: true });
+  assert.equal(H.isiBulan(d, '2027-06-01'), 0); assert.equal(H.periode(d, '2027-03-05', '2027-03-28').akhir, '2027-03-27'); assert.equal(H.periode(d, '2027-03-28', '2027-03-28').kira, '2027-04-28');
+  // pengguna yang telanjur memakai tanggal 25 dan belum mencatat gaji
+  const e = dasar(); H.pakaiKalender(e, '2026-12-31'); assert.deepEqual(H.awalPeriode(e), ['2026-12-01']); assert.equal(H.periode(e, '2026-12-31', '2026-12-31').kira, '2027-01-01');
+  // sudah punya periode gaji: yang lama tetap, tanggal 1 berikutnya memulai periode baru
+  const f = dasar({ tx: [{ id: 'g', tgl: '2026-12-25', jenis: 'masuk', akun: 'a', jml: 1, kat: 'gaji', mulai: true }] }); H.pakaiKalender(f, '2027-01-03'); assert.deepEqual(H.awalPeriode(f), ['2026-12-25', '2027-01-01']);
+});

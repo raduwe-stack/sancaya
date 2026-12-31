@@ -35,8 +35,22 @@ export const saldoTotal = data => sen(data.akun.filter(a => !a.arsip).reduce((s,
 export function awalPeriode(data) {
   const s = new Set(data.tx.filter(x => x.mulai).map(x => x.tgl));
   if (data.set.periodeAwal) s.add(data.set.periodeAwal);
+  (data.set.bulan || []).forEach(t => s.add(t));
   return [...s].sort();
 }
+// Mode kalender (`set.kalender`): periode berganti sendiri tiap tanggal 1. Tanggalnya disimpan di `set.bulan`, jadi periode lama tidak berubah kalau modenya diganti.
+export const bulanDepan = t => { const [y, m] = t.split('-').map(Number); return tanggalBulan(y, m, 1); };
+export function isiBulan(data, kini) {
+  if (!data.set.kalender) return 0; const akhir = awalPeriode(data).pop() || kini, baru = [];
+  for (let t = bulanDepan(akhir); t <= kini; t = bulanDepan(t)) baru.push(t);
+  if (baru.length) data.set.bulan = [...(data.set.bulan || []), ...baru]; return baru.length;
+}
+// Beralih ke bulan kalender. Selama belum ada gaji yang memulai periode, periode pertama ikut dimundurkan ke tanggal 1.
+export function pakaiKalender(data, kini) {
+  if (!data.tx.some(x => x.mulai) && !data.set.bulan?.length) data.set.periodeAwal = (data.set.periodeAwal || kini).slice(0, 8) + '01';
+  data.set.kalender = true; data.set.tglGaji = 1; isiBulan(data, kini);
+}
+const akhirKira = (data, awal) => data.set.kalender ? bulanDepan(awal) : perkiraanGaji(awal, data.set.tglGaji);
 // Perkiraan gajian berikutnya: tanggal gaji pertama yang jaraknya minimal 15 hari dari awal periode
 export function perkiraanGaji(awal, tglGaji) {
   const [y, m] = awal.split('-').map(Number);
@@ -47,7 +61,7 @@ export function periode(data, t, kini) {
   const g = data.set.tglGaji, s = awalPeriode(data);
   let i = -1; s.forEach((x, j) => { if (x <= t) i = j; });
   if (i >= 0) {
-    const awal = s[i], kira = perkiraanGaji(awal, g);
+    const awal = s[i], kira = akhirKira(data, awal);
     if (i < s.length - 1) return { awal, akhir: tambahHari(s[i + 1], -1), kira: s[i + 1], buka: false };
     // Periode terakhir terus berjalan sampai gaji berikutnya dicatat
     const batas = [tambahHari(kira, -1), kini, t].sort().pop();
@@ -192,7 +206,7 @@ export function cadangan(data, kini, p = periode(data, kini, kini)) {
 export function tabungan(data, kini) {
   const s = awalPeriode(data).filter(x => x <= kini), id = idPeran(data, 'sarang');
   return s.map((awal, i) => {
-    const lanjut = s[i + 1], tutup = !!lanjut, kira = perkiraanGaji(awal, data.set.tglGaji), lama = data.set.tabungLama?.[awal]; let t = 0, sisih = 0, sisa = 0, ambil = 0;
+    const lanjut = s[i + 1], tutup = !!lanjut, kira = akhirKira(data, awal), lama = data.set.tabungLama?.[awal]; let t = 0, sisih = 0, sisa = 0, ambil = 0;
     data.tx.forEach(x => { if (x.jenis === 'koreksi') return; const j = s.findLastIndex(a => a <= x.tgl); if (j - (x.sisa ? 1 : 0) !== i) return; const v = efek(x, id); t += v; if (x.sisa) sisa += v; else if (v > 0) sisih += v; else ambil -= v; });
     const akhir = tutup ? tambahHari(lanjut, -1) : kini;
     return { awal, akhir, kira, tutup, tabung: sen(lama ?? t), lama: lama !== undefined, sisih: sen(sisih), sisa: sen(sisa), ambil: sen(ambil), batu: pinjaman(data, akhir).some(x => x.sisa > 0) };
