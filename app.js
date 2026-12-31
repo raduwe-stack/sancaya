@@ -1,5 +1,5 @@
 // Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
-// Sancaya v1.0.0 - layar dan alur aplikasi
+// Sancaya v1.1.0 - layar dan alur aplikasi
 import * as H from './hitung.js';
 import * as P from './simpan.js';
 import { T, nm, bahasa, pakaiBahasa, bahasaAwal } from './bahasa.js';
@@ -8,7 +8,7 @@ import { Jejak, Logo, gambarKoin, aturTenang } from './sanca.js';
 import { pasangTabung } from './tabung.js';
 import { IKON, KATEGORI, WARNA, MOTIF, AKUN_AWAL, gelap } from './bawaan.js';
 
-export const VERSI = '1.0.0', UJI = 0; // samakan dengan sw.js
+export const VERSI = '1.1.0', UJI = 0; // samakan dengan sw.js
 const $ = (s, r = document) => r.querySelector(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -18,7 +18,7 @@ const I = { plus: 'M12 4v16M4 12h16', atur: 'M10.2 5.1L10.4 2.4L13.6 2.4L13.8 5.
 
 let KINI = H.hariIni(), D, GB = {}, AWAN = null;
 const ingat = (k, v) => { try { if (v === undefined) return localStorage.getItem('sancaya-' + k); localStorage.setItem('sancaya-' + k, v); } catch { /* tetap berjalan */ } };
-const S = { tab: 'akun', mode: ['jejak', 'kartu', 'kalender'].find(m => m === ingat('mode')) || 'jejak', hj: null, pesta: null, buka: null, hari: null, per: null, saring: 'semua', akun: '', cari: '', tx: null, kat: null, lapis: [] };
+const S = { tab: 'akun', mode: ['jejak', 'kartu', 'kalender'].find(m => m === ingat('mode')) || 'jejak', hj: null, pesta: null, buka: null, hari: null, per: null, saring: 'semua', akun: '', cari: '', fk: '', rentang: '', batas: 400, bulan: null, tx: null, kat: null, lapis: [] };
 const akun = i => D.akun.find(a => a.id === i), kat = i => D.kategori.find(k => k.id === i) || { nama: T('Tanpa kategori'), warna: '#A79FBA', ikon: 'lain' }, nk = i => T(kat(i).nama);
 const hidup = () => D.akun.filter(a => !a.arsip);
 const per = () => H.periode(D, S.per || KINI, KINI);
@@ -162,42 +162,44 @@ function navPer(p) {
   return `<div class="nper"><button class="bulat" data-a="perMundur" aria-label="${T('Periode sebelumnya')}">${ikon(I.kiri)}</button><div>${T(p.buka && !D.set.kalender ? '{0} sampai sekitar {1}' : '{0} sampai {1}', tg(p.awal), tg(p.akhir))}</div><button class="bulat" data-a="perMaju" aria-label="${T('Periode berikutnya')}"${p.buka ? ' disabled style="opacity:.35"' : ''}>${ikon(I.kanan)}</button></div>`;
 }
 const ribu = n => n >= 999500 ? (n / 1e6).toLocaleString(uang.cara, { maximumFractionDigits: 1 }) + (bahasa === 'en' ? 'M' : 'jt') : Math.round(n / 1000) + (bahasa === 'en' ? 'k' : 'rb');
+// Kalender memakai bulan biasa. Hitungan hari sejak gajian ada di Jejak.
 function lKalender() {
-  const p = per(), l = H.dalam(D, p), h = H.perHari(l, p), maks = Math.max(...h), tag = new Map();
-  if (p.buka) H.tagihanDatang(D, p, KINI).forEach(x => tag.set(x.tgl, [...(tag.get(x.tgl) || []), x.u]));
-  const kini = KINI >= p.awal && KINI <= p.akhir; const s = S.hari;
-  const top = h.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 3);
-  return kepala() + `${navPer(p)}<section class="kal" aria-label="${T('Kalender periode gaji')}"><div class="baris" style="padding:0 4px 10px;font-size:15px"><b>${kini ? T('Hari ke-{0}', H.selisih(p.awal, KINI) + 1) : T('{0} hari', H.panjang(p))}</b><span class="r">${T('Keluar {0}', f(H.keluar(l)))}</span></div><div class="grid7">${nm('hr').map(x => `<div>${x}</div>`).join('')}${'<div></div>'.repeat(H.hariMinggu(p.awal))}${h.map((n, i) => {
-    const t = H.tambahHari(p.awal, i), g = tag.get(t), k = n ? (n > maks * .66 ? 'c' : n > maks * .33 ? 'b' : 'a') : g ? 'tg' : '';
-    return `<button class="tgl ${k}${t === KINI ? ' kini' : ''}" data-a="hari" data-v="${t}" aria-pressed="${t === s}" aria-label="${T('Hari ke-{0}, {1}', i + 1, tg(t))}${n ? T(', keluar {0}', rp(n)) : ''}${g ? T(', ada tagihan') : ''}">${+t.slice(8)}<small>${n ? (n < 1000 ? f(n) : ribu(n)) : g ? T('tagihan') : ''}</small></button>`;
+  const p = H.bulanIni(S.bulan || KINI), l = H.dalam(D, p), h = H.perHari(l, p), maks = Math.max(...h), tag = new Map(), gaji = new Set(), s = S.hari, b = nm('blnp')[+p.awal.slice(5, 7) - 1];
+  if (p.akhir >= KINI) H.tagihanDatang(D, p, KINI).filter(x => x.tgl >= p.awal).forEach(x => tag.set(x.tgl, [...(tag.get(x.tgl) || []), x.u]));
+  l.forEach(x => { if (x.jenis === 'masuk' && (x.mulai || x.kat === 'gaji')) gaji.add(x.tgl); }); const kira = D.set.kalender ? '' : H.periode(D, KINI, KINI).kira; if (kira > KINI) gaji.add(kira);
+  const top = h.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 3), maju = p.awal <= KINI;
+  return kepala() + `<div class="nper"><button class="bulat" data-a="blnMundur" aria-label="${T('Bulan sebelumnya')}">${ikon(I.kiri)}</button><div aria-live="polite">${b} ${p.awal.slice(0, 4)}</div><button class="bulat" data-a="blnMaju" aria-label="${T('Bulan berikutnya')}"${maju ? '' : ' disabled style="opacity:.35"'}>${ikon(I.kanan)}</button></div><section class="kal" aria-label="${T('Kalender {0}', b)}"><div class="baris" style="padding:0 4px 10px;font-size:15px"><b>${T('Keluar bulan {0}', b)}</b><span>${f(H.keluar(l))}</span></div><div class="grid7">${nm('hr').map(x => `<div>${x}</div>`).join('')}${'<div></div>'.repeat(H.hariMinggu(p.awal))}${h.map((n, i) => {
+    const t = H.tambahHari(p.awal, i), g = tag.get(t), k = n ? (n > maks * .66 ? 'c' : n > maks * .33 ? 'b' : 'a') : g ? 'tg' : '', gj = gaji.has(t);
+    return `<button class="tgl ${k}${t === KINI ? ' kini' : ''}${gj ? ' gj' : ''}" data-a="hari" data-v="${t}" aria-pressed="${t === s}" aria-label="${tgp(t)}${n ? T(', keluar {0}', rp(n)) : ''}${g ? T(', ada tagihan') : ''}${gj ? T(t > KINI ? ', perkiraan gajian' : ', gajian') : ''}">${i + 1}<small>${n ? (n < 1000 ? f(n) : ribu(n)) : g ? T('tagihan') : ''}</small></button>`;
   }).join('')}</div></section>
-${top.length ? `<h2 class="isi" style="margin-top:18px">${T('Hari paling boros')}</h2><div class="top3">${top.map(([n, i]) => `<button data-a="hari" data-v="${H.tambahHari(p.awal, i)}"><b>${T('Hari ke-{0}', i + 1)}</b>${rp(n)}</button>`).join('')}</div>` : '<div style="height:18px"></div>'}${pola()}`;
+${top.length ? `<h2 class="isi" style="margin-top:18px">${T('Hari paling boros')}</h2><div class="top3">${top.map(([n, i]) => { const t = H.tambahHari(p.awal, i); return `<button data-a="hari" data-v="${t}"><b>${nm('hr')[H.hariMinggu(t)]}, ${i + 1} ${nm('bln')[+t.slice(5, 7) - 1]}</b>${rp(n)}</button>`; }).join('')}</div>` : '<div style="height:18px"></div>'}${pola()}`;
 }
+const tgp = t => T('{0}, {1}', nm('hrp')[H.hariMinggu(t)], `${+t.slice(8)} ${nm('blnp')[+t.slice(5, 7) - 1]}${t.slice(0, 4) !== KINI.slice(0, 4) ? ' ' + t.slice(0, 4) : ''}`);
 const barisKecil = (n, a, j) => `<div class="baris" style="padding:6px 0;font-size:15px"><span>${e(n)}</span><span class="t">${a === null ? '' : tanda(a)}${f(j)}</span></div>`;
 // Pola baru ditampilkan setelah ada minimal tiga periode selesai yang berisi catatan
 function pola() {
-  const n = [], a = []; let t = H.tambahHari(H.periode(D, KINI, KINI).awal, -1), k = 0;
-  for (let i = 0; i < 12; i++) { const p = H.periode(D, t, KINI), l = H.dalam(D, p); if (!H.keluar(l)) break; H.perHari(l, p).forEach((v, j) => { a[j] = (a[j] || 0) + v; n[j] = (n[j] || 0) + 1; }); k++; t = H.tambahHari(p.awal, -1); }
-  if (k < 3) return '';
-  const r = a.map((v, i) => [v / n[i], i, n[i]]).filter(x => x[2] >= 3).sort((x, y) => y[0] - x[0])[0];
-  return `<p class="isi k r" style="margin:-6px 0 16px">${T('Dari {0} periode terakhir, biasanya paling boros di hari ke-{1}, rata-rata {2}.', k, r[1] + 1, rp(r[0]))}</p>`;
+  const r = H.polaTanggal(D, KINI);
+  return r ? `<p class="isi k r" style="margin:-6px 0 16px">${T('Dari {0} bulan terakhir, biasanya paling boros tanggal {1}, rata-rata {2}.', r.bulan, r.tgl, rp(r.rata))}</p>` : '';
 }
 
+const bersihSaring = () => { S.akun = ''; S.fk = ''; S.rentang = ''; S.saring = 'semua'; S.batas = 400; S.tx = null; };
 function lTransaksi() {
-  const q = S.cari.trim().toLowerCase(), p = per(); let l = q ? D.tx : H.dalam(D, p);
-  if (S.saring !== 'semua') l = l.filter(x => x.jenis === S.saring);
-  if (S.akun) l = l.filter(x => x.akun === S.akun || x.ke === S.akun);
+  const q = S.cari.trim().toLowerCase(), p = per(), luas = S.rentang ? S.rentang === 'semua' : !!q, z = { jenis: S.saring === 'semua' ? '' : S.saring, akun: S.akun, kat: S.fk };
+  let l = H.saringTx(luas ? D.tx : H.dalam(D, p), z);
   if (q) l = l.filter(x => [judulTx(x), metaTx(x), nk(x.kat), x.jml, ...(x.rinci || []).flatMap(r => [r.nama, nk(r.kat)])].join(' ').toLowerCase().includes(q));
-  const h = new Map(); urutTx(l).slice(0, 400).forEach(x => h.set(x.tgl, [...(h.get(x.tgl) || []), x]));
-  const nh = t => t === KINI ? T('Hari ini') : t === H.tambahHari(KINI, -1) ? T('Kemarin') : nm('hrp')[H.hariMinggu(t)];
-  return `<div class="isi"><h1 style="font-size:26px;font-weight:800;padding-top:8px">${T('Transaksi')}</h1></div>${q ? `<p class="isi r k" style="margin:10px 0">${T('Mencari di semua periode')}</p>` : navPer(p)}
+  const h = new Map(), r = H.ringkasTx(l, z); urutTx(l).slice(0, S.batas).forEach(x => h.set(x.tgl, [...(h.get(x.tgl) || []), x]));
+  const nh = t => t === KINI ? T('Hari ini') : t === H.tambahHari(KINI, -1) ? T('Kemarin') : nm('hrp')[H.hariMinggu(t)], hr = l => H.ringkasTx(l, z).keluar;
+  const cip = (a, n, on) => `<button class="cip" data-a="${a}" aria-pressed="${on}"><span>${e(n)}</span>${a === 'sRentang' ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'}</button>`, ada = S.akun || S.fk || S.rentang || S.saring !== 'semua';
+  return `<div class="isi"><h1 style="font-size:26px;font-weight:800;padding-top:8px">${T('Transaksi')}</h1></div>${luas ? `<p class="isi r k" style="margin:10px 0">${T('Semua periode')}</p>` : navPer(p)}
 <input class="c" type="search" id="cari" data-i="cari" value="${e(S.cari)}" placeholder="${T('Cari catatan, barang, atau akun')}" aria-label="${T('Cari transaksi')}" autocomplete="off">
-<div class="geser" style="margin-block:10px">${S.akun ? `<button class="cip" data-a="lepasAkun" aria-pressed="true">${e(akun(S.akun)?.nama)} ✕</button>` : ''}${[['semua', T('Semua')], ['keluar', T('Keluar')], ['masuk', T('Masuk')], ['transfer', T('Transfer')]].map(s => `<button class="cip" data-a="saring" data-v="${s[0]}" aria-pressed="${S.saring === s[0]}">${s[1]}</button>`).join('')}</div>
-<div id="daftar">${[...h].map(([t, l]) => `<section class="hari"><div class="baris"><h2 style="font-size:15px">${nh(t)}, ${tg(t)}</h2><span class="r k">${H.keluar(l) ? T('Keluar {0}', rp(H.keluar(l))) : ''}</span></div><div class="kotak">${l.map(barisTx).join('')}</div></section>`).join('') || `<p class="kosong">${D.tx.length ? T('Tidak ada transaksi yang cocok.') : T('Belum ada transaksi. Tekan tombol tambah untuk mulai mencatat.')}</p>`}</div>`;
+<div class="geser saringan">${cip('sAkun', S.akun ? akun(S.akun)?.nama : T('Akun'), !!S.akun)}${cip('sKat', S.fk ? nk(S.fk) : T('Kategori'), !!S.fk)}${cip('sRentang', T('Semua periode'), luas)}</div>
+<div class="geser" style="margin-block:8px 10px">${[['semua', T('Semua')], ['keluar', T('Keluar')], ['masuk', T('Masuk')], ['transfer', T('Transfer')]].map(s => `<button class="cip" data-a="saring" data-v="${s[0]}" aria-pressed="${S.saring === s[0]}">${s[1]}</button>`).join('')}</div>
+${l.length ? `<div class="ringkas" role="status"><b>${T('{0} transaksi', r.n)}</b>${[['Keluar {0}', r.keluar], ['Masuk {0}', r.masuk], ['Transfer keluar {0}', r.tKeluar], ['Transfer masuk {0}', r.tMasuk]].filter(x => x[1]).map(x => `<span>${T(x[0], rp(x[1]))}</span>`).join('')}${ada ? `<button class="tau" data-a="sBersih">${T('Hapus saringan')}</button>` : ''}</div>` : ''}
+<div id="daftar">${[...h].map(([t, l]) => `<section class="hari"><div class="baris"><h2 style="font-size:15px">${nh(t)}, ${tg(t)}</h2><span class="r k">${hr(l) ? T('Keluar {0}', rp(hr(l))) : ''}</span></div><div class="kotak">${l.map(barisTx).join('')}</div></section>`).join('') || `<p class="kosong">${D.tx.length ? T('Tidak ada transaksi yang cocok.') : T('Belum ada transaksi. Tekan tombol tambah untuk mulai mencatat.')}</p>${ada ? `<button class="tb" data-a="sBersih">${T('Hapus saringan')}</button>` : ''}`}${l.length > S.batas ? `<button class="tb" data-a="sLagi">${T('Tampilkan lebih banyak')}</button>` : ''}</div>`;
 }
 function barisTx(x) {
-  const n = S.akun ? H.pengaruh(x, S.akun) : ini(x) || 0, b = S.tx === x.id;
-  return `<div><button class="tx" data-a="tx" data-v="${x.id}" aria-expanded="${b}"><span><b>${e(judulTx(x))}</b><small>${e(metaTx(x))}</small></span><span class="n${n > 0 ? ' msk' : ''}">${tanda(n)}${rp(x.jml).replace('−', '')}</span></button>${b ? `${x.rinci?.length ? `<div class="rincian">${x.rinci.map(r => `<div class="baris"><span>${e(r.nama)}<span class="r">, ${e(nk(r.kat))}</span></span><span>${f(r.jml)}</span></div>`).join('')}</div>` : ''}<div class="aksi">${['koreksi', 'pinjam', 'bayar'].includes(x.jenis) || x.pinjam ? '' : `<button data-a="edit" data-v="${x.id}">${T('Edit')}</button><button data-a="lagi" data-v="${x.id}">${T('Catat lagi')}</button>`}<button class="h" data-a="hapus" data-v="${x.id}">${T('Hapus')}</button></div>` : ''}</div>`;
+  const j = H.porsi(x, S.fk), n = S.akun ? H.pengaruh(x, S.akun) : ini(x) || 0, b = S.tx === x.id;
+  return `<div><button class="tx" data-a="tx" data-v="${x.id}" aria-expanded="${b}"><span><b>${e(judulTx(x))}</b><small>${e(metaTx(x))}</small></span><span class="n${n > 0 ? ' msk' : ''}">${tanda(n)}${rp(j).replace('−', '')}</span></button>${b ? `${x.rinci?.length ? `<div class="rincian">${x.rinci.map(r => `<div class="baris"><span>${e(r.nama)}<span class="r">, ${e(nk(r.kat))}</span></span><span>${f(r.jml)}</span></div>`).join('')}</div>` : ''}<div class="aksi">${['koreksi', 'pinjam', 'bayar'].includes(x.jenis) || x.pinjam ? '' : `<button data-a="edit" data-v="${x.id}">${T('Edit')}</button><button data-a="lagi" data-v="${x.id}">${T('Catat lagi')}</button>`}<button class="h" data-a="hapus" data-v="${x.id}">${T('Hapus')}</button></div>` : ''}</div>`;
 }
 
 function lLaporan() {
@@ -242,11 +244,19 @@ const jaga = () => { if (D && !S.lapis.length && !history.state?.d) history.push
 const kepalaL = (t, x = '') => `<header><h1>${e(T(t))}</h1>${x}<button class="bulat polos" data-a="tutup" aria-label="${T('Tutup')}">${ikon(I.tutup)}</button></header>`;
 const pilihAkun = (aksi, dipilih, kecuali) => `<div class="geser">${hidup().filter(a => a.id !== kecuali).map(a => `<button class="cip" data-a="${aksi}" data-v="${a.id}" aria-pressed="${a.id === dipilih}">${e(a.nama)}</button>`).join('')}</div>`;
 
+// Panel pilihan akun atau kategori untuk menyaring Transaksi
+LAPIS.pilih = ({ apa }) => {
+  const kt = apa === 'kat', kini = kt ? S.fk : S.akun, ada = new Set(kt ? D.tx.flatMap(x => ['keluar', 'masuk'].includes(x.jenis) ? H.pecah(x).map(r => r.kat) : []) : D.tx.flatMap(x => [x.akun, x.ke]));
+  const b = (v, n, i, w) => `<button class="tx hb" data-a="sPilih" data-v="${v}" aria-pressed="${kini === v}">${i ? `<i style="color:${w}">${ikon(i)}</i>` : ''}<span><b>${e(n)}</b></span>${kini === v ? `<span class="n">${ikon('M5 12l5 5L19 7')}</span>` : ''}</button>`;
+  const isi = kt ? ['keluar', 'masuk'].map(j => { const l = D.kategori.filter(k => k.jenis === j && ada.has(k.id)).sort((a, c) => T(a.nama).localeCompare(T(c.nama), uang.cara)); return l.length ? `<h2 class="f" style="padding-inline:6px">${j === 'keluar' ? T('Keluar') : T('Masuk')}</h2>${l.map(k => b(k.id, T(k.nama), IKON[k.ikon] || IKON.lain, k.warna || '#5B6475')).join('')}` : ''; }).join('') : D.akun.filter(a => !a.arsip || ada.has(a.id)).map(a => b(a.id, a.arsip ? T('{0} (dihapus)', a.nama) : a.nama)).join('');
+  const jd = kt ? T('Pilih kategori') : T('Pilih akun');
+  return `<button class="tutupan" data-a="tutup" aria-label="${T('Tutup')}"></button><section class="lembar" role="dialog" aria-label="${jd}"><header><h1>${jd}</h1><button class="bulat" data-a="tutup" aria-label="${T('Tutup')}">${ikon(I.tutup)}</button></header><div class="gulir">${b('', kt ? T('Semua kategori') : T('Semua akun'))}${isi}</div></section>`;
+};
 // Rincian satu hari dari kalender, muncul sebagai panel dari bawah
 LAPIS.hari = ({ t }) => {
-  const p = H.periode(D, t, KINI), isi = urutTx(D.tx.filter(x => x.tgl === t)), tag = p.buka ? H.tagihanDatang(D, p, KINI).filter(x => x.tgl === t) : [], k = H.keluar(isi);
+  const isi = urutTx(D.tx.filter(x => x.tgl === t)), tag = t >= KINI ? H.tagihanDatang(D, { akhir: t }, KINI).filter(x => x.tgl === t) : [], k = H.keluar(isi);
   const baris = (i, w, n, m, a, j, v) => `<${v ? `button data-a="edit" data-v="${v}"` : 'div'} class="tx hb"><i style="color:${w}">${ikon(i)}</i><span><b>${e(n)}</b><small>${e(m)}</small></span><span class="n${a > 0 ? ' msk' : ''}">${a === null ? '' : tanda(a)}${f(j)}</span></${v ? 'button' : 'div'}>`;
-  return `<button class="tutupan" data-a="tutup" aria-label="${T('Tutup')}"></button><section class="lembar" role="dialog" aria-label="${T('Hari ke-{0}, {1}', H.selisih(p.awal, t) + 1, tg(t))}"><header><div><h1>${T('Hari ke-{0}, {1}', H.selisih(p.awal, t) + 1, tg(t))}</h1><span class="r k">${k ? T('Keluar {0}', rp(k)) : T('Tidak ada pengeluaran')}</span></div><button class="bulat" data-a="tutup" aria-label="${T('Tutup')}">${ikon(I.tutup)}</button></header>
+  return `<button class="tutupan" data-a="tutup" aria-label="${T('Tutup')}"></button><section class="lembar" role="dialog" aria-label="${tgp(t)}"><header><div><h1>${tgp(t)}</h1><span class="r k">${k ? T('Keluar {0}', rp(k)) : T('Tidak ada pengeluaran')}</span></div><button class="bulat" data-a="tutup" aria-label="${T('Tutup')}">${ikon(I.tutup)}</button></header>
 <div class="gulir">${isi.map(x => { const q = kat(x.kat) || {}; return baris(x.jenis === 'transfer' ? 'M4 8h15l-4-4M20 16H5l4 4' : IKON[q.ikon] || IKON.lain, ['keluar', 'masuk'].includes(x.jenis) && q.warna || '#5B6475', judulTx(x), metaTx(x), ini(x), x.jml, ['koreksi', 'pinjam', 'bayar'].includes(x.jenis) || x.pinjam ? '' : x.id); }).join('')}${tag.map(x => baris(IKON.petir, '#C4116B', x.u.nama, T('Akan jatuh tempo'), -1, x.jml)).join('')}${!isi.length && !tag.length ? `<p class="kosong">${T('Belum ada catatan di hari ini.')}</p>` : ''}</div>
 ${t <= KINI ? `<div class="kaki"><button class="tb u" data-a="catatHari" data-v="${t}">${T('Catat di tanggal ini')}</button></div>` : '<div class="kaki"></div>'}</section>`;
 };
@@ -276,7 +286,7 @@ LAPIS.catat = l => {
   const isian = `<input class="c" data-i="cat" value="${e(x.cat)}" maxlength="80" placeholder="${T('Nama barang, keterangan')}" aria-label="${T('Catatan')}" autocomplete="off" enterkeyhint="done" style="margin-top:6px">`;
   return `${kepalaL(x.id ? T('Edit transaksi') : T('Catat'), x.id ? '' : `<button class="cip" style="background:var(--langit);color:#06283A" data-a="foto">${T('Foto nota')}</button>`)}
 <div class="gulir"><div class="seg">${[['keluar', T('Keluar')], ['masuk', T('Masuk')], ['transfer', T('Transfer')]].map(j => `<button data-a="cJenis" data-v="${j[0]}" aria-pressed="${x.jenis === j[0]}">${j[1]}</button>`).join('')}</div>
-<div class="jml"><button class="${kelasJml(tj)}" id="jml" data-a="cBuka" aria-live="polite" aria-label="${T('Jumlah {0}, ketuk untuk mengubah', tj)}">${tj}</button><button class="cip tglc${x.tgl === KINI ? '' : ' lama'}" data-a="cTgl" aria-label="${T('Tanggal')}: ${tg(x.tgl)}">${ikon('M4 7h16v13H4zM4 11h16M8 4v4M16 4v4')}${x.tgl === KINI ? T('Hari ini') : `${nm('hr')[H.hariMinggu(x.tgl)]}, ${tg(x.tgl)}`}</button></div>
+<div class="jml"><button class="${kelasJml(tj)}" id="jml" data-a="cBuka" aria-live="polite" aria-label="${T('Jumlah {0}, ketuk untuk mengubah', tj)}">${tj}</button><button class="cip tglc${x.tgl === KINI ? '' : ' lama'}" data-a="cTgl" aria-label="${T('Tanggal')}: ${tg(x.tgl)}">${ikon('M4 7h16v13H4zM4 11h16M8 4v4M16 4v4')}${x.tgl === KINI ? T('Hari ini') : x.tgl.slice(0, 4) === KINI.slice(0, 4) || H.selisih(x.tgl, KINI) > 200 ? tg(x.tgl) : `${+x.tgl.slice(8)} ${nm('bln')[+x.tgl.slice(5, 7) - 1]}`}</button></div>
 ${x.jenis === 'transfer' ? '' : isian + `<div class="geser" id="saran">${saran(x)}</div>`}
 <div class="sub dr"><h2 style="font-size:15px">${x.jenis === 'masuk' ? T('Masuk ke') : T('Dari akun')}</h2></div>${pilihAkun('cAkun', x.akun)}
 ${x.jenis === 'transfer' ? `<div class="sub" style="margin-top:8px"><h2 style="font-size:15px">${T('Pindah ke akun')}</h2></div>${pilihAkun('cKe', x.ke, x.akun)}<p class="r k" style="margin-top:10px">${T('Transfer tidak dihitung sebagai uang keluar.')}</p>` : `<div class="sub" style="margin-top:4px"><h2 style="font-size:15px">${T('Kategori')}<small class="ragu" id="ragu"${x.ragu ? '' : ' hidden'}>${T('tebakan')}</small></h2><button class="tau" data-a="cUrut">${D.set.urut === 'abjad' ? T('Urut A–Z') : T('Sering dipakai')}</button></div><div id="gk">${gridKat(x)}</div>`}
@@ -515,9 +525,10 @@ function mulaiBaru() {
 
 /* ---------- Semua tombol ---------- */
 const A = {
-  tab: v => { S.tab = v; S.tx = null; if (v !== 'transaksi') { S.akun = ''; S.cari = ''; } scrollTo(0, 0); gambar(); scrollTo(0, 0); }, mode: v => { S.mode = v; S.hj = null; ingat('mode', v); gambar(); }, kartu: v => bukaKartu(S.buka === v ? null : v), mata: () => { D.set.sembunyi = !D.set.sembunyi; tulis(); gambar(); },
-  hari: v => { S.hari = v; gambar(); masukLayar('hari', { t: v }); }, catatHari: v => catat({ tgl: v }), perMundur: () => { S.per = H.tambahHari(per().awal, -1); S.hari = null; gambar(); }, perMaju: () => { const t = H.tambahHari(per().akhir, 1); S.per = t > KINI ? null : t; S.hari = null; gambar(); },
-  saring: v => { S.saring = v; gambar(); }, lepasAkun: () => { S.akun = ''; gambar(); }, lihat: v => { S.akun = v; S.saring = 'semua'; S.tab = 'transaksi'; gambar(); scrollTo(0, 0); }, tx: v => { S.tx = S.tx === v ? null : v; gambar(); }, katLap: v => { S.kat = S.kat === v ? null : v; gambar(); },
+  tab: v => { S.tab = v; S.tx = null; if (v !== 'transaksi') { bersihSaring(); S.cari = ''; } scrollTo(0, 0); gambar(); scrollTo(0, 0); }, mode: v => { S.mode = v; S.hj = null; S.bulan = null; S.hari = null; ingat('mode', v); gambar(); }, kartu: v => bukaKartu(S.buka === v ? null : v), mata: () => { D.set.sembunyi = !D.set.sembunyi; tulis(); gambar(); },
+  blnMundur: () => { S.bulan = H.tambahHari(H.bulanIni(S.bulan || KINI).awal, -1); S.hari = null; gambar(); }, blnMaju: () => { S.bulan = H.bulanDepan(H.bulanIni(S.bulan || KINI).awal); S.hari = null; gambar(); }, hari: v => { S.hari = v; gambar(); masukLayar('hari', { t: v }); }, catatHari: v => catat({ tgl: v }), perMundur: () => { S.per = H.tambahHari(per().awal, -1); S.hari = null; gambar(); }, perMaju: () => { const t = H.tambahHari(per().akhir, 1); S.per = t > KINI ? null : t; S.hari = null; gambar(); },
+  saring: v => { S.saring = v; gambar(); }, sAkun: () => masukLayar('pilih', { apa: 'akun' }), sKat: () => masukLayar('pilih', { apa: 'kat' }), sRentang: () => { S.rentang = (S.rentang ? S.rentang === 'semua' : !!S.cari.trim()) ? 'periode' : 'semua'; S.batas = 400; if (!S.cari.trim() && S.rentang === 'periode') S.rentang = ''; gambar(); }, sBersih: () => { bersihSaring(); gambar(); }, sLagi: () => { S.batas += 400; gambar(); },
+  sPilih: async v => { const kt = S.lapis.at(-1).apa === 'kat'; if (kt) S.fk = v; else S.akun = v; S.batas = 400; S.tx = null; await keluarSemua(); gambar(); }, lihat: v => { bersihSaring(); S.akun = v; S.tab = 'transaksi'; gambar(); scrollTo(0, 0); }, tx: v => { S.tx = S.tx === v ? null : v; gambar(); }, katLap: v => { S.kat = S.kat === v ? null : v; gambar(); },
   tambah: async () => {
     const d = tanya(T('Catat dari mana?'), '', [[T('Batal'), 0, 'p']], `<label class="pilih berkas" style="background:var(--ungu);color:#fff;place-items:start"><b>${T('Foto nota')}</b>${T('Isi dan kategorinya terbaca otomatis')}<input type="file" accept="image/*" data-c="foto" aria-label="${T('Pilih foto nota')}"></label><button class="pilih" style="background:#FFB5DA;color:#3D0A28" data-a="ketik"><b>${T('Ketik sendiri')}</b>${T('Untuk jajan, parkir, dan belanja tanpa nota')}</button><button class="pilih" style="background:var(--tinta);color:#fff" data-a="pinjam"><b>${T('Pinjam uang')}</b>${T('Pinjam teman sebentar, paylater, atau cicilan')}</button>`); await d;
   },
@@ -580,7 +591,7 @@ const A = {
   kategori: () => masukLayar('kategori', { jenis: 'keluar' }), kJenis: v => { S.lapis.at(-1).jenis = v; lapis(); }, kEdit: v => masukLayar('katEdit', { k: v ? { ...structuredClone(kat(v)), nama: nk(v) } : { id: '', nama: '', ikon: 'lain', warna: '#A79FBA', jenis: S.lapis.at(-1).jenis } }), kIkon: v => { S.lapis.at(-1).k.ikon = v; lapis(); },
   kSimpan: async () => { const k = S.lapis.at(-1).k; k.nama = k.nama.trim(); if (!k.nama) return kabar(T('Isi nama kategorinya.')); if (k.id && k.nama === nk(k.id)) k.nama = kat(k.id).nama; if (D.kategori.some(x => x.id !== k.id && x.jenis === k.jenis && [x.nama, T(x.nama)].some(n => n.toLowerCase() === k.nama.toLowerCase()))) return kabar(T('Nama itu sudah dipakai.')); const baru = !k.id; if (baru) { k.id = id(); const pal = KATEGORI.map(x => x.warna); k.warna = pal[D.kategori.length % 13]; } await kembali(); ubah(() => { if (baru) D.kategori.push(k); else D.kategori[D.kategori.findIndex(x => x.id === k.id)] = k; }); lapis(); },
   kArsip: async () => { const k = kat(S.lapis.at(-1).k.id); await kembali(); ubah(() => { k.arsip = !k.arsip; }); lapis(); }, kHapus: async () => { const k = S.lapis.at(-1).k; await kembali(); ubah(() => { D.kategori = D.kategori.filter(x => x.id !== k.id); }, T('{0} dihapus', T(k.nama))); lapis(); },
-  kLihat: async () => { const k = S.lapis.at(-1).k; await keluarSemua(); S.akun = ''; S.saring = 'semua'; S.cari = T(k.nama); S.tab = 'transaksi'; gambar(); scrollTo(0, 0); },
+  kLihat: async () => { const k = S.lapis.at(-1).k; await keluarSemua(); bersihSaring(); S.cari = ''; S.fk = k.id; S.rentang = 'semua'; S.tab = 'transaksi'; gambar(); scrollTo(0, 0); },
   kGabung: async () => { const k = S.lapis.at(-1).k, r = await tanya(T('Gabungkan {0} ke', T(k.nama)), T('Semua transaksinya pindah, lalu kategori ini dihapus.'), [...H.urutKategori(D, k.jenis, 'abjad', KINI, T, bahasa).filter(x => x.id !== k.id).map(x => [T(x.nama), x.id]), [T('Batal'), 0, 'p']]); if (!r) return; await kembali(); ubah(() => { const g = x => { if (x.kat === k.id) x.kat = r; }; D.tx.forEach(x => { g(x); x.rinci?.forEach(g); }); D.ulang.forEach(g); Object.keys(D.ingat).forEach(b => { if (D.ingat[b] === k.id) D.ingat[b] = r; }); D.kategori = D.kategori.filter(x => x.id !== k.id); }, T('{0} digabung ke {1}', T(k.nama), nk(r))); lapis(); },
   mTambah: () => { M.akun.push({ nama: '', awal: '' }); lMulai(); }, mMulai: mulaiBaru, mAwan: () => masukLayar('awan', { ubah: true })
 };

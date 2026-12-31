@@ -1,5 +1,5 @@
 // Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
-// Sancaya v1.0.0 - semua hitungan (tanpa tampilan), supaya bisa diuji terpisah: node --test "uji/*.test.mjs"
+// Sancaya v1.1.0 - semua hitungan (tanpa tampilan), supaya bisa diuji terpisah: node --test "uji/*.test.mjs"
 // Tanggal selalu berupa teks 'YYYY-MM-DD'. Uang berupa angka dalam satuan mata uangnya, paling banyak dua angka di belakang koma.
 
 const HARI = 864e5;
@@ -363,4 +363,21 @@ export function rapikan(data, d, rencana) {
   rencana.forEach(p => { const t = cariKat(data, d, p.ke); p.id.forEach(i => { const x = per.get(i); x.cat = p.baru; if (t) x.kat = t.id; }); });
   d.ganti.forEach(([a, b]) => { const k = data.kategori.find(x => x.jenis === 'keluar' && samaNama(x.nama, a)); if (k && !data.kategori.some(x => x.jenis === 'keluar' && samaNama(x.nama, b))) k.nama = b; });
   d.hapus.forEach(n => { const k = data.kategori.find(x => x.jenis === 'keluar' && samaNama(x.nama, n)); if (!k) return; if (pakaiKategori(data, k.id)) k.arsip = true; else data.kategori = data.kategori.filter(x => x !== k); });
+}
+
+// Satu bulan kalender, dipakai layar Kalender. Tidak bergantung pada periode gajian.
+export function bulanIni(t) { const awal = t.slice(0, 8) + '01'; return { awal, akhir: tambahHari(bulanDepan(awal), -1) }; }
+// Tanggal yang rata-rata paling banyak keluar dari paling banyak 12 bulan penuh terakhir
+export function polaTanggal(data, kini) {
+  const n = Array(31).fill(0), a = Array(31).fill(0); let p = bulanIni(tambahHari(bulanIni(kini).awal, -1)), bulan = 0;
+  for (; bulan < 12; bulan++) { const l = dalam(data, p); if (!keluar(l)) break; perHari(l, p).forEach((v, i) => { a[i] += v; n[i]++; }); p = bulanIni(tambahHari(p.awal, -1)); }
+  if (bulan < 3) return null; const r = a.map((v, i) => [v / (n[i] || 1), i, n[i]]).filter(x => x[2] >= 3).sort((x, y) => y[0] - x[0])[0]; return { bulan, tgl: r[1] + 1, rata: sen(r[0]) };
+}
+// Bagian transaksi yang masuk satu kategori. Nota dengan beberapa kategori hanya dihitung sebagian.
+export const porsi = (x, k) => !k ? x.jml : ['keluar', 'masuk'].includes(x.jenis) ? sen(pecah(x).reduce((s, r) => s + (r.kat === k ? r.jml : 0), 0)) : 0;
+export const saringTx = (l, { jenis, akun, kat }) => l.filter(x => (!jenis || x.jenis === jenis) && (!akun || x.akun === akun || x.ke === akun) && (!kat || (['keluar', 'masuk'].includes(x.jenis) && pecah(x).some(r => r.kat === kat))));
+export function ringkasTx(l, { akun, kat } = {}) {
+  const r = { n: l.length, keluar: 0, masuk: 0, tMasuk: 0, tKeluar: 0 };
+  l.forEach(x => { if (x.jenis === 'keluar' || x.jenis === 'masuk') r[x.jenis] += porsi(x, kat); else if (x.jenis === 'transfer' && akun) r[x.ke === akun ? 'tMasuk' : 'tKeluar'] += x.jml; });
+  for (const k in r) if (k !== 'n') r[k] = sen(r[k]); return r;
 }

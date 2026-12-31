@@ -1,5 +1,5 @@
 // Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
-// Sancaya v1.0.0 - penyimpanan di memori HP (IndexedDB) dan sambungan ke spreadsheet pribadi
+// Sancaya v1.1.0 - penyimpanan di memori HP (IndexedDB) dan sambungan ke spreadsheet pribadi
 let db;
 const buka = () => db ||= new Promise((ok, no) => {
   const r = indexedDB.open('sancaya', 1);

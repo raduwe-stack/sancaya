@@ -1,5 +1,5 @@
 // Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
-// Sancaya v1.0.0 - layar menabung: peran akun, patokan, bagi gaji, ganti kulit, cadangan, pinjaman, dan naga
+// Sancaya v1.1.0 - layar menabung: peran akun, patokan, bagi gaji, ganti kulit, cadangan, pinjaman, dan naga
 // Memakai `X` dari app.js: data (X.D), hari ini (X.KINI), dan alat bersama seperti lapis() dan ubah().
 import * as H from './hitung.js';
 import { T, nm, bahasa } from './bahasa.js';

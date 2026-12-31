@@ -176,3 +176,16 @@ test('awal periode bisa diganti selama bukan dari transaksi gaji', () => {
   const g = dasar({ tx: [{ id: 'g', tgl: '2026-12-25', jenis: 'masuk', akun: 'a', jml: 1, kat: 'gaji', mulai: true }] });
   assert.equal(H.awalDariGaji(g), true); assert.equal(H.ubahAwal(g, '2026-12-20', k), false); assert.deepEqual(H.awalPeriode(g), ['2026-12-25']);
 });
+
+test('kalender bulan dan saringan transaksi', () => {
+  assert.deepEqual(H.bulanIni('2027-02-14'), { awal: '2027-02-01', akhir: '2027-02-28' }); assert.deepEqual(H.bulanIni('2026-12-31'), { awal: '2026-12-01', akhir: '2026-12-31' });
+  const X = (id, jenis, akun, jml, kat, l = {}) => ({ id, tgl: '2026-12-05', jenis, akun, jml, kat, cat: '', ...l });
+  const l = [X('1', 'keluar', 'a', 100, 'jajan'), X('2', 'keluar', 'b', 50, 'jajan'), X('3', 'keluar', 'a', 90, 'sembako', { rinci: [{ nama: 'x', kat: 'jajan', jml: 30 }, { nama: 'y', kat: 'sembako', jml: 60 }] }), X('4', 'masuk', 'a', 500, 'gaji'), X('5', 'transfer', 'a', 200, undefined, { ke: 'b' })];
+  const s = z => { const r = H.saringTx(l, z); return [r.map(x => x.id).join(''), H.ringkasTx(r, z)]; };
+  assert.deepEqual(s({ kat: 'jajan' }), ['123', { n: 3, keluar: 180, masuk: 0, tMasuk: 0, tKeluar: 0 }]);
+  assert.deepEqual(s({ kat: 'jajan', akun: 'a' }), ['13', { n: 2, keluar: 130, masuk: 0, tMasuk: 0, tKeluar: 0 }]);
+  assert.deepEqual(s({ akun: 'b' }), ['25', { n: 2, keluar: 50, masuk: 0, tMasuk: 200, tKeluar: 0 }]);
+  assert.deepEqual(s({ akun: 'a' })[1], { n: 4, keluar: 190, masuk: 500, tMasuk: 0, tKeluar: 200 });
+  assert.equal(H.polaTanggal({ tx: l }, '2027-01-01'), null);
+  assert.deepEqual(H.polaTanggal({ tx: ['2026-10-07', '2026-11-07', '2026-12-07'].map((tgl, i) => ({ tgl, jenis: 'keluar', jml: 30 * (i + 1) })) }, '2027-01-01'), { bulan: 3, tgl: 7, rata: 60 });
+});
