@@ -1,3 +1,4 @@
+// Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
 // Sancaya v1.0.0 - dua bahasa. Teks Indonesia menjadi kunci, sebelahnya teks Inggris.
 // {0}, {1} diganti nilai. {0:day|days} memilih kata tunggal atau jamak menurut nilai {0}.
 export let bahasa = 'id';
@@ -61,5 +62,5 @@ export const EN = {
   // saran nama dan perapian
   'Biaya bank': 'Bank fees', 'Lupa dicatat': 'Forgot to record', 'Nama barang, keterangan': 'Item name, details', 'Uangnya kurang {0}': 'You’re {0} short', 'Kalau karena ada belanja yang lupa dicatat, catat sebagai pengeluaran supaya laporanmu lengkap.': 'If you forgot to record some spending, record it as money out so your report is complete.', 'Koreksi saja': 'Just correct it', 'Belum ada catatan yang bisa dirapikan.': 'There’s nothing to tidy yet.', 'Semua catatan sudah rapi.': 'Everything is already tidy.', 'Rapikan catatan': 'Tidy records', 'Hanya tulisan dan kategori yang berubah. Jumlah, tanggal, dan akun tetap. Lepas centang yang tidak kamu setujui.': 'Only names and categories change. Amounts, dates, and accounts stay. Untick anything you don’t want.', 'Pindah kategori': 'Category changes', 'Tulisan saja': 'Names only', 'sebelumnya {0}': 'was {0}', 'Tidak ada.': 'None.', 'Rapikan {0} catatan': 'Tidy {0} {0:record|records}', '{0} catatan dirapikan': '{0} {0:record|records} tidied', 'Telur naga {0} menetas besok': 'The {0} dragon egg hatches tomorrow', 'Telur naga {0}': '{0} dragon egg', '{0} dari 12 ruas sudah tumbuh. Ketuk untuk melihat.': '{0} of 12 segments grown. Tap to see.', '{0} dari 12 ruas sudah tumbuh. Naga menetas 31 Desember {1}.': '{0} of 12 segments grown. It hatches on 31 December {1}.',
   'Tekan sekali lagi untuk keluar': 'Press back again to exit', 'Urutan kartu disimpan': 'Card order saved', 'Jumlah {0}, ketuk untuk mengubah': 'Amount {0}, tap to change', 'Kemarin, {0}': 'Yesterday, {0}', 'Pilih tanggal': 'Choose a date',
-  'Tidak ada pengeluaran': 'No spending', 'Akan jatuh tempo': 'Coming due', 'Catat di tanggal ini': 'Add on this date', 'tebakan': 'guess'
+  'Tidak ada pengeluaran': 'No spending', 'Akan jatuh tempo': 'Coming due', 'Catat di tanggal ini': 'Add on this date', 'tebakan': 'guess', '© 2026 VRATA. Hak cipta dilindungi.': '© 2026 VRATA. All rights reserved.'
 };

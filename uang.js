@@ -1,3 +1,4 @@
+// Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
 // Sancaya v1.0.0 - 12 mata uang. Mengganti mata uang hanya mengganti simbol dan cara menulis angka, nilainya tidak dikonversi.
 // Menambah mata uang: cukup tambah satu baris. `des` = angka di belakang koma, `koin` = tulisan di koin Sanca.
 const U = (id, nama, simbol, des = 2, koin = simbol, cara = 'en-US') => ({ id, nama, simbol, des, koin, cara });

@@ -1,3 +1,4 @@
+// Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as U from '../uang.js';

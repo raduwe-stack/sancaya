@@ -1,3 +1,4 @@
+// Sancaya. Hak cipta (c) 2026 VRATA. Boleh disalin ke spreadsheet sendiri untuk cadangan pribadi, selain itu perlu izin tertulis. Lihat LICENSE.
 // Sancaya v1.0.0 - penerima cadangan dan pembaca nota (dipasang di spreadsheet akun Google pribadi)
 /**
  * @OnlyCurrentDoc

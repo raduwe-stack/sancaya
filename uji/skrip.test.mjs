@@ -1,3 +1,4 @@
+// Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
 // Menguji apps-script/Code.gs dengan layanan Google tiruan
 import test from 'node:test';
 import assert from 'node:assert/strict';

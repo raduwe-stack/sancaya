@@ -1,3 +1,4 @@
+/* Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE. */
 /* Sancaya v1.0.0 */
 @font-face{font-family:Bricolage;src:url(font/bricolage.woff2) format('woff2');font-weight:200 800;font-display:swap}
 :root{--tinta:#1C1233;--redup:#5D5474;--ungu:#5427D6;--lila:#EAE4FB;--kabut:#F5F2FC;--garis:#E5DFF3;--pink:#FF9CCF;--langit:#A5E1FA;--aman:env(safe-area-inset-bottom,0px)}

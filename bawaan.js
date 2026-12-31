@@ -1,3 +1,4 @@
+// Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
 // Sancaya v1.0.0 - kategori, ikon, warna, dan motif bawaan
 export const IKON = {
   makan: 'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1-3 4-3 7h3v11', jajan: 'M6 8h12l-1.5 13h-9zM5 8h14M12 8l2-5h3', sembako: 'M4 10h16l-2 10H6zM8 10l3-6M16 10l-3-6',
