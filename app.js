@@ -7,7 +7,7 @@ import { Jejak, Logo, gambarKoin, aturTenang } from './sanca.js';
 import { pasangTabung } from './tabung.js';
 import { IKON, KATEGORI, WARNA, MOTIF, AKUN_AWAL, gelap } from './bawaan.js';
 
-export const VERSI = '1.0.0', UJI = 10; // samakan dengan sw.js
+export const VERSI = '1.0.0', UJI = 0; // samakan dengan sw.js
 const $ = (s, r = document) => r.querySelector(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
