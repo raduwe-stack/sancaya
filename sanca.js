@@ -238,27 +238,29 @@ export class Jejak extends Mesin {
   }
 }
 
-const DASAR = [[322, 142], [190, 40], [74, 148], [130, 236], [184, 316], [360, 240], [386, 336], [408, 446], [250, 474], [172, 430], [98, 388], [108, 322], [44, 368]];
-const bump = (t, c, s) => Math.exp(-Math.pow((t - c) / s, 2));
-export class Ikon extends Mesin {
-  constructor(r) {
-    super(r); r.innerHTML = `<svg viewBox="-20 -20 540 582" aria-hidden="true"><defs><clipPath id="klipS"><path data-p="klip"/></clipPath></defs><g transform="rotate(-4 256 256)"><path data-p="badan" fill="#A5E1FA"/><path data-p="belang" fill="#2A7FD0"/><path data-p="bintik" fill="#fff"/><g clip-path="url(#klipS)"><g data-p="bayang"><path d="${OVAL}" fill="#6DBDEB"/></g></g><g data-p="kepala">${WAJAH}</g></g></svg>`; this.ramai = true; this.w = new Wajah(Q(r, 'kepala')); this.badan_ = Q(r, 'badan'); this.belang_ = Q(r, 'belang'); this.bintik_ = Q(r, 'bintik'); this.kepala_ = Q(r, 'kepala'); this.bay_ = Q(r, 'bayang'); this.klip_ = Q(r, 'klip');
-    this.gaya = 1; this.kgaya = 1; this.lompat = 0; this.gel = 0; this.w.kmul = this.w.mul = 0.75; this.w.klx = -2;
-    this.mulai();
+// Tulisan Sancaya di layar pembuka: huruf S adalah Sanca, ekornya menjadi garis bawah dan membawa koin
+const LENGKUNG = [[[196, -196], [150, -262], [12, -262], [18, -170]], [[18, -170], [24, -92], [186, -128], [188, -40]], [[188, -40], [190, 44], [96, 36], [44, 14]], [[44, 14], [-34, -18], [-64, 78], [40, 86]], [[40, 86], [300, 106], [420, 44], [640, 74]], [[640, 74], [820, 98], [930, 96], [962, 34]]];
+const HURUF = [['a', 292, 0, -4], ['n', 430, -8, 3], ['c', 556, 4, -4], ['a', 676, -8, 4], ['y', 800, 2, -3], ['a', 920, -6, 4]];
+const pegas = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * 7.2);
+export class Logo extends Mesin {
+  constructor(r, simbol) {
+    super(r); const P = [], N = '#1C0B52', a = 'font-size="262" font-weight="800" text-anchor="middle"';
+    LENGKUNG.forEach((q, k) => { for (let i = k ? 1 : 0; i <= 30; i++) { const t = i / 30, v = 1 - t; P.push([0, 1].map(n => v * v * v * q[0][n] + 3 * v * v * t * q[1][n] + 3 * v * t * t * q[2][n] + t * t * t * q[3][n])); } });
+    this.P = P.reverse(); this.J = [0]; P.forEach((q, i) => { if (i) this.J.push(this.J[i - 1] + Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1])); }); this.T = this.J.at(-1); this.t = 0;
+    r.innerHTML = `<svg viewBox="-90 -330 1130 500"><defs><linearGradient id="lgS" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#BFE9FB"/></linearGradient></defs><path data-p="b1" fill="${N}" stroke="${N}" stroke-width="30" stroke-linejoin="round" transform="translate(0 14)"/><path data-p="b2" fill="${N}" stroke="${N}" stroke-width="30" stroke-linejoin="round"/>${HURUF.map(h => `<g data-h>${[22, 8].map(y => `<text y="${y}" ${a} fill="${N}" stroke="${N}" stroke-width="30" stroke-linejoin="round">${h[0]}</text>`).join('')}</g>`).join('')}${HURUF.map(h => `<g data-h><text ${a} fill="url(#lgS)">${h[0]}</text></g>`).join('')}<path data-p="badan" fill="#A5E1FA"/><path data-p="belang" fill="#2A7FD0"/><g data-p="koin">${koin(simbol)}</g><g data-p="kepala"><circle r="80" cx="0" cy="2" fill="${N}"/>${WAJAH}</g></svg>`;
+    ['b1', 'b2', 'badan', 'belang', 'koin', 'kepala'].forEach(n => { this[n + '_'] = Q(r, n); }); this.h_ = [...r.querySelectorAll('[data-h]')]; this.w = new Wajah(this.kepala_); this.w.kmul = .9; this.w.klx = -4; this.ramai = true; this.mulai();
   }
-  async sapa() { const w = this.w; this.kgaya = 2.4; w.satu = true; w.keBuka = 0; w.kmul = 1.1; w.dorong(-2); await this.main(480, u => { this.lompat = 24 * Math.sin(Math.PI * u); }); w.dorong(2.4); }
-  hitung(dt) { this.gaya = dekat(this.gaya, this.kgaya, dt, 0.25); this.gel += dt * (1.5 + this.gaya * 0.9); this.w.maju(dt); }
+  di(s) { s = jepit(s, 0, this.T); let a = 0, b = this.J.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (this.J[m] <= s) a = m; else b = m; } const k = (s - this.J[a]) / (this.J[b] - this.J[a] || 1); return [LR(this.P[a][0], this.P[b][0], k), LR(this.P[a][1], this.P[b][1], k)]; }
+  hitung(dt) { this.w.maju(dt); }
   lukis() {
-    const g = redam() ? 0 : this.gaya, P = DASAR.map((p, i) => { const b = 2.5 + i * 0.75 + (i > 9 ? (i - 9) * 5 : 0); return [p[0] + Math.sin(this.gel - i * 0.5) * b * g, p[1] + Math.cos(this.gel * 0.9 - i * 0.55) * b * 0.55 * g - this.lompat * (i < 3 ? 1 : i < 6 ? 0.5 : 0)]; });
-    for (const i of [3, 6, 9]) { const a = P[i - 1], b = P[i + 1], d = DASAR, t = Math.hypot(d[i][0] - d[i - 1][0], d[i][1] - d[i - 1][1]) / Math.hypot(d[i + 1][0] - d[i - 1][0], d[i + 1][1] - d[i - 1][1]); P[i] = [LR(a[0], b[0], t), LR(a[1], b[1], t)]; }
-    const M = 34, A = [], W = [];
-    for (let s = 0; s < 4; s++) for (let i = s ? 1 : 0; i <= M; i++) { const t = i / M, v = 1 - t, q = P.slice(s * 3, s * 3 + 4), f = n => v * v * v * q[0][n] + 3 * v * v * t * q[1][n] + 3 * v * t * t * q[2][n] + t * t * t * q[3][n]; A.push([f(0), f(1), 0]); }
-    const n = A.length - 1; let L = [0]; for (let i = 1; i <= n; i++) L.push(L[i - 1] + Math.hypot(A[i][0] - A[i - 1][0], A[i][1] - A[i - 1][1]));
-    A.forEach((q, i) => { const a = A[Math.max(0, i - 1)], b = A[Math.min(n, i + 1)]; q[2] = Math.atan2(a[1] - b[1], a[0] - b[0]); const t = L[i] / L[n]; W.push((94 + 24 * bump(t, 0.44 + 0.03 * Math.sin(this.gel * 0.8), 0.13)) * (t < 0.62 ? 1 : Math.max(0.12, 1 - Math.pow((t - 0.62) / 0.38, 1.35) * 0.88))); });
-    const d = tubuh(A, W); this.badan_.setAttribute('d', d); this.klip_.setAttribute('d', d);
-    let b = '', c = '', s = 118, i = 0; while (s < L[n] - 14) { while (L[i] < s) i++; b += belah(A[i], W[i], 0.34, 0.25); if (W[i] > 62) { const r = W[i] * 0.075; c += `M${(A[i][0] - r).toFixed(1)} ${A[i][1].toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0`; } s += Math.max(20, W[i] * 0.58); }
-    this.belang_.setAttribute('d', b); this.bintik_.setAttribute('d', c || 'M0 0');
-    const w = this.w, m = 14 + Math.sin(this.gel - 0.6) * 3.2 * g, x = P[0][0] + 16, y = P[0][1] + 10, t = ` rotate(${m.toFixed(2)}) scale(${(1.52 * (1 + w.sq)).toFixed(3)} ${(1.52 * (1 - w.sq)).toFixed(3)})`;
-    this.kepala_.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})` + t); this.bay_.setAttribute('transform', `translate(${(x - 10).toFixed(1)} ${(y + 17).toFixed(1)})` + t); w.gambar();
+    const t = this.t, h = mulus(jepit((t - .05) / .95, 0, 1)), k = this.T * h;
+    if (!this.utuh) { // setelah badan utuh, yang bergerak hanya wajah, huruf, dan koin
+      const A = [], W = [], n = 110; for (let i = 0; i <= n; i++) { const s = k - k * i / n, z = this.di(s), a = this.di(s + 2), b = this.di(s - 2); A.push([z[0], z[1], Math.atan2(a[1] - b[1], a[0] - b[0])]); W.push(s > 1150 ? 66 : 14 + 52 * Math.pow(Math.max(0, s) / 1150, .8)); }
+      const d = k > 20 ? tubuh(A, W) : 'M0 0'; let b = ''; if (k > 60) for (let i = 6; i < n - 4; i += Math.max(4, Math.round(74 / (k / n)))) b += belah(A[i], W[i], .3, .24);
+      [this.b1_, this.b2_, this.badan_].forEach(x => x.setAttribute('d', d)); this.belang_.setAttribute('d', b || 'M0 0'); this.utuh = h >= 1;
+    }
+    this.h_.forEach((e, i) => { const [, x, y, r] = HURUF[i % 6]; e.setAttribute('transform', `translate(${x} ${(y + 4 * Math.sin(t * 2.4 + i % 6 * .8)).toFixed(1)}) rotate(${r}) scale(${pegas((t - .3 - i % 6 * .07) / .6).toFixed(3)})`); });
+    const q = this.di(k), e = this.di(0); this.kepala_.setAttribute('transform', `translate(${(q[0] + 8).toFixed(1)} ${(q[1] - 6).toFixed(1)}) rotate(${(4 * Math.sin(t * 2.6)).toFixed(2)}) scale(1.02)`);
+    this.koin_.setAttribute('transform', `translate(${e[0] + 6} ${(e[1] - 34 + 5 * Math.sin(t * 3)).toFixed(1)}) scale(${(.46 * pegas((t - .95) / .5)).toFixed(3)})`); this.w.gambar();
   }
 }
