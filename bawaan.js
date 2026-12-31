@@ -23,4 +23,4 @@ export const KATEGORI = [
 export const WARNA = [['#5427D6', 'Ungu'], ['#C4116B', 'Magenta'], ['#2A1259', 'Ungu tua'], ['#0B57C2', 'Biru'], ['#0A7D74', 'Toska'], ['#1F2328', 'Hitam'], ['#FFB5DA', 'Pink'], ['#A5E1FA', 'Biru langit'], ['#CDBEFB', 'Lila'], ['#FFD84A', 'Kuning'], ['#FF8A4C', 'Oranye'], ['#D8DCE3', 'Perak']];
 export const gelap = w => WARNA.findIndex(x => x[0] === w) < 6;
 export const MOTIF = [['Lengkung', 'M150 -20C230 40 230 130 390 120M170 -60C260 10 270 90 400 80'], ['Garis miring', 'M120 260L280 -20M180 260L340 -20M240 260L400 -20'], ['Lingkaran', 'M266 35a34 34 0 1 0 68 0a34 34 0 1 0-68 0M222 35a78 78 0 1 0 156 0a78 78 0 1 0-156 0M178 35a122 122 0 1 0 244 0a122 122 0 1 0-244 0'], ['Ombak', 'M110 20Q150 -30 190 20T270 20T350 20T430 20M110 80Q150 30 190 80T270 80T350 80T430 80M110 140Q150 90 190 140T270 140T350 140T430 140'], ['Panah', 'M130 0L210 70L130 140M210 0L290 70L210 140M290 0L370 70L290 140'], ['Polos', '']];
-export const AKUN_AWAL = [['Mandiri', 0, 0], ['SeaBank', 6, 1], ['Dompet', 7, 2], ['ShopeePay', 1, 3]];
+export const AKUN_AWAL = [['Dompet', 7, 2], ['Rekening bank', 0, 0], ['E-wallet', 1, 3]];

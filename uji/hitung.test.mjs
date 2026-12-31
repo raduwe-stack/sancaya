@@ -166,3 +166,13 @@ test('bulan kalender berganti sendiri tiap tanggal 1 tanpa mengubah periode gaji
   // sudah punya periode gaji: yang lama tetap, tanggal 1 berikutnya memulai periode baru
   const f = dasar({ tx: [{ id: 'g', tgl: '2026-12-25', jenis: 'masuk', akun: 'a', jml: 1, kat: 'gaji', mulai: true }] }); H.pakaiKalender(f, '2027-01-03'); assert.deepEqual(H.awalPeriode(f), ['2026-12-25', '2027-01-01']);
 });
+
+test('awal periode bisa diganti selama bukan dari transaksi gaji', () => {
+  const k = '2026-12-31', d = dasar(); d.set.tglGaji = 28;
+  assert.equal(H.ubahAwal(d, '2026-12-28', k), true); assert.deepEqual(H.awalPeriode(d), ['2026-12-28']); assert.equal(H.periode(d, k, k).kira, '2027-01-28');
+  assert.equal(H.ubahAwal(d, '2027-01-02', k), false); assert.equal(H.ubahAwal(d, '', k), false);
+  const b = dasar({ set: { tglGaji: 1, periodeAwal: '2026-11-01', bulan: ['2026-12-01'] } });
+  assert.equal(H.ubahAwal(b, '2026-11-01', k), false); assert.equal(H.ubahAwal(b, '2026-12-20', k), true); assert.deepEqual(H.awalPeriode(b), ['2026-11-01', '2026-12-20']);
+  const g = dasar({ tx: [{ id: 'g', tgl: '2026-12-25', jenis: 'masuk', akun: 'a', jml: 1, kat: 'gaji', mulai: true }] });
+  assert.equal(H.awalDariGaji(g), true); assert.equal(H.ubahAwal(g, '2026-12-20', k), false); assert.deepEqual(H.awalPeriode(g), ['2026-12-25']);
+});

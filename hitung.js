@@ -50,6 +50,13 @@ export function pakaiKalender(data, kini) {
   if (!data.tx.some(x => x.mulai) && !data.set.bulan?.length) data.set.periodeAwal = (data.set.periodeAwal || kini).slice(0, 8) + '01';
   data.set.kalender = true; data.set.tglGaji = 1; isiBulan(data, kini);
 }
+// Mengganti tanggal mulai periode yang sedang berjalan. Awal yang berasal dari transaksi gaji hanya bisa diubah lewat transaksinya.
+export const awalDariGaji = data => { const t = awalPeriode(data).pop(); return data.tx.some(x => x.mulai && x.tgl === t); };
+export function ubahAwal(data, t, kini) {
+  const s = awalPeriode(data), dulu = s.at(-1); if (t === dulu) return true;
+  if (!/^\d{4}-\d\d-\d\d$/.test(t) || t > kini || (s.length > 1 && t <= s.at(-2)) || awalDariGaji(data)) return false;
+  if (data.set.periodeAwal === dulu || !dulu) data.set.periodeAwal = t; else data.set.bulan = data.set.bulan.map(x => x === dulu ? t : x); return true;
+}
 const akhirKira = (data, awal) => data.set.kalender ? bulanDepan(awal) : perkiraanGaji(awal, data.set.tglGaji);
 // Perkiraan gajian berikutnya: tanggal gaji pertama yang jaraknya minimal 15 hari dari awal periode
 export function perkiraanGaji(awal, tglGaji) {
