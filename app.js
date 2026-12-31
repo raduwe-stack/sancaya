@@ -614,18 +614,16 @@ function mulaiHari() {
   else if (AWAN && belumCadang() >= 20) kabar(T('{0} perubahan belum dicadangkan', belumCadang()), T('Cadangkan'), () => masukLayar('awan'));
 }
 let lebarDulu = innerWidth; addEventListener('resize', () => { if (innerWidth !== lebarDulu) { lebarDulu = innerWidth; if (D && S.tab === 'akun' && !S.lapis.length) gambar(); } });
-const catatWaktu = () => { if (D) ingat('terakhir', Date.now()); }; addEventListener('pagehide', catatWaktu);
-document.addEventListener('visibilitychange', () => { if (document.hidden) catatWaktu(); if (!document.hidden && D && H.hariIni() !== KINI && !S.lapis.length) mulaiHari(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && H.hariIni() !== KINI && !S.lapis.length) mulaiHari(); });
 // Dua jendela terbuka bersamaan bisa saling menimpa, jadi jendela lama dibekukan
 const saluran = 'BroadcastChannel' in window ? new BroadcastChannel('sancaya') : null;
 if (saluran) { saluran.postMessage('buka'); saluran.onmessage = () => { document.body.innerHTML = `<div class="kosong" style="padding-top:30vh"><h2>${T('Sancaya dibuka di jendela lain')}</h2><p>${T('Tutup jendela ini, atau muat ulang untuk memakainya di sini.')}</p><button class="tb u" style="margin-top:16px" id="mu">${T('Muat ulang')}</button></div>`; $('#mu').onclick = () => location.reload(); }; }
 // Layar pembuka: Sanca menari sebentar, ketuk untuk melewati
 function pembuka() {
   const b = $('#buka'); const tutup = () => { if (!bukaan) return; bukaan = false; b.classList.add('pergi'); setTimeout(() => { i?.henti(); b.remove(); }, 350); if (D && $('#jejak') && !S.lapis.length) sanca.mulai(); };
-  let i; // baru saja ditutup: langsung masuk tanpa animasi
-  if (Date.now() - (+ingat('terakhir') || 0) < 18e5) { bukaan = false; return b.remove(); }
+  let i;
   if (ingat('tenang') || matchMedia('(prefers-reduced-motion: reduce)').matches) return tutup();
-  i = new Logo($('div', b), uang.koin); b.onclick = tutup; setTimeout(tutup, 2000);
+  i = new Logo($('div', b), uang.koin); b.onclick = tutup; setTimeout(tutup, 2500);
 }
 (async () => {
   bahasaAwal(); pembuka(); history.replaceState({ n: 0, d: 0 }, '');

@@ -242,25 +242,43 @@ export class Jejak extends Mesin {
 const LENGKUNG = [[[196, -196], [150, -262], [12, -262], [18, -170]], [[18, -170], [24, -92], [186, -128], [188, -40]], [[188, -40], [190, 44], [96, 36], [44, 14]], [[44, 14], [-34, -18], [-64, 78], [40, 86]], [[40, 86], [300, 106], [420, 44], [640, 74]], [[640, 74], [820, 98], [930, 96], [962, 34]]];
 const HURUF = [['a', 292, 0, -4], ['n', 430, -8, 3], ['c', 556, 4, -4], ['a', 676, -8, 4], ['y', 800, 2, -3], ['a', 920, -6, 4]];
 const pegas = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * Math.cos(x * 7.2);
+// Pose ikon: titik dasar ular S, dihitung ke ukuran layar pembuka supaya menyambung dengan ikon yang ditampilkan Android
+const DASAR = [[322, 142], [190, 40], [74, 148], [130, 236], [184, 316], [360, 240], [386, 336], [408, 446], [250, 474], [172, 430], [98, 388], [108, 322], [44, 368]];
+const bump = (t, c, s) => Math.exp(-Math.pow((t - c) / s, 2)), RI = -4 * Math.PI / 180, SK = .995;
+const keLogo = (x, y) => { const a = x - 256, b = y - 256; return [475 + 1.404 * ((a * Math.cos(RI) - b * Math.sin(RI) + 276) * .7084 - 193), -80 + 1.404 * ((a * Math.sin(RI) + b * Math.cos(RI) + 276) * .7084 - 187)]; };
 export class Logo extends Mesin {
   constructor(r, simbol) {
     super(r); const P = [], N = '#1C0B52', a = 'font-size="262" font-weight="800" text-anchor="middle"';
     LENGKUNG.forEach((q, k) => { for (let i = k ? 1 : 0; i <= 30; i++) { const t = i / 30, v = 1 - t; P.push([0, 1].map(n => v * v * v * q[0][n] + 3 * v * v * t * q[1][n] + 3 * v * t * t * q[2][n] + t * t * t * q[3][n])); } });
-    this.P = P.reverse(); this.J = [0]; P.forEach((q, i) => { if (i) this.J.push(this.J[i - 1] + Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1])); }); this.T = this.J.at(-1); this.t = 0;
-    r.innerHTML = `<svg viewBox="-90 -330 1130 500"><defs><linearGradient id="lgS" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#BFE9FB"/></linearGradient></defs><path data-p="b1" fill="${N}" stroke="${N}" stroke-width="30" stroke-linejoin="round" transform="translate(0 14)"/><path data-p="b2" fill="${N}" stroke="${N}" stroke-width="30" stroke-linejoin="round"/>${HURUF.map(h => `<g data-h>${[22, 8].map(y => `<text y="${y}" ${a} fill="${N}" stroke="${N}" stroke-width="30" stroke-linejoin="round">${h[0]}</text>`).join('')}</g>`).join('')}${HURUF.map(h => `<g data-h><text ${a} fill="url(#lgS)">${h[0]}</text></g>`).join('')}<path data-p="badan" fill="#A5E1FA"/><path data-p="belang" fill="#2A7FD0"/><g data-p="koin">${koin(simbol)}</g><g data-p="kepala"><circle r="80" cx="0" cy="2" fill="${N}"/>${WAJAH}</g></svg>`;
-    ['b1', 'b2', 'badan', 'belang', 'koin', 'kepala'].forEach(n => { this[n + '_'] = Q(r, n); }); this.h_ = [...r.querySelectorAll('[data-h]')]; this.w = new Wajah(this.kepala_); this.w.kmul = .9; this.w.klx = -4; this.ramai = true; this.mulai();
+    this.P = P.reverse(); this.J = [0]; P.forEach((q, i) => { if (i) this.J.push(this.J[i - 1] + Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1])); }); this.T = this.J.at(-1);
+    r.innerHTML = `<svg viewBox="-90 -330 1130 500"><defs><linearGradient id="lgS" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#BFE9FB"/></linearGradient></defs><path data-p="b1" fill="${N}" stroke="${N}" stroke-linejoin="round"/><path data-p="b2" fill="${N}" stroke="${N}" stroke-linejoin="round"/>${HURUF.map(h => `<g data-h>${[22, 8].map(y => `<text y="${y}" ${a} fill="${N}" stroke="${N}" stroke-width="30" stroke-linejoin="round">${h[0]}</text>`).join('')}</g>`).join('')}${HURUF.map(h => `<g data-h><text ${a} fill="url(#lgS)">${h[0]}</text></g>`).join('')}<path data-p="badan" fill="#A5E1FA"/><path data-p="belang" fill="#2A7FD0"/><path data-p="bintik" fill="#fff"/><g data-p="koin">${koin(simbol)}</g><g data-p="kepala"><circle data-p="alas" cx="0" cy="2" fill="${N}"/>${WAJAH}</g></svg>`;
+    ['b1', 'b2', 'badan', 'belang', 'bintik', 'koin', 'kepala', 'alas'].forEach(n => { this[n + '_'] = Q(r, n); }); this.h_ = [...r.querySelectorAll('[data-h]')];
+    this.w = new Wajah(this.kepala_); this.w.satu = true; this.w.buka = this.w.keBuka = 0; this.w.mul = this.w.kmul = .75; this.w.klx = this.w.lx = -2; this.w.kedip = 9; this.ramai = true; this.mulai();
   }
   di(s) { s = jepit(s, 0, this.T); let a = 0, b = this.J.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (this.J[m] <= s) a = m; else b = m; } const k = (s - this.J[a]) / (this.J[b] - this.J[a] || 1); return [LR(this.P[a][0], this.P[b][0], k), LR(this.P[a][1], this.P[b][1], k)]; }
-  hitung(dt) { this.w.maju(dt); }
+  hitung(dt) { const t = this.t, w = this.w; if (t > .42 && !this.melek) { this.melek = true; w.keBuka = 1; w.satu = false; w.dorong(1.6); } if (t > .8) { w.kmul = .9; w.klx = -4; } if (t > 1.45 && !this.sampai) { this.sampai = true; w.dorong(-2); w.kedip = 1.4; } w.maju(dt); }
+  // Badan pada pose ikon, dari kepala ke ekor: [x, y, lebar]
+  pose(gel) {
+    const g = .5, P = DASAR.map((p, i) => { const b = 2.5 + i * .75 + (i > 9 ? (i - 9) * 5 : 0); return [p[0] + Math.sin(gel - i * .5) * b * g, p[1] + Math.cos(gel * .9 - i * .55) * b * .55 * g]; });
+    for (const i of [3, 6, 9]) { const a = P[i - 1], b = P[i + 1], d = DASAR, t = Math.hypot(d[i][0] - d[i - 1][0], d[i][1] - d[i - 1][1]) / Math.hypot(d[i + 1][0] - d[i - 1][0], d[i + 1][1] - d[i - 1][1]); P[i] = [LR(a[0], b[0], t), LR(a[1], b[1], t)]; }
+    const B = [], L = [0]; for (let s = 0; s < 4; s++) for (let i = s ? 1 : 0; i <= 34; i++) { const t = i / 34, v = 1 - t, q = P.slice(s * 3, s * 3 + 4), f = n => v * v * v * q[0][n] + 3 * v * v * t * q[1][n] + 3 * v * t * t * q[2][n] + t * t * t * q[3][n]; B.push([f(0), f(1)]); if (B.length > 1) { const [a, b] = B.slice(-2); L.push(L.at(-1) + Math.hypot(b[0] - a[0], b[1] - a[1])); } }
+    const n = this.n, R = []; let j = 0; for (let i = 0; i <= n; i++) { const u = i / n, s = u * L.at(-1); while (j < L.length - 2 && L[j + 1] < s) j++; const k = (s - L[j]) / (L[j + 1] - L[j]), [x, y] = keLogo(LR(B[j][0], B[j + 1][0], k), LR(B[j][1], B[j + 1][1], k)); R.push([x, y, SK * (94 + 24 * bump(u, .44 + .03 * Math.sin(gel * .8), .13)) * (u < .62 ? 1 : Math.max(.12, 1 - Math.pow((u - .62) / .38, 1.35) * .88))]); }
+    R.kepala = keLogo(P[0][0] + 16, P[0][1] + 10); return R;
+  }
   lukis() {
-    const t = this.t, h = mulus(jepit((t - .05) / .95, 0, 1)), k = this.T * h;
-    if (!this.utuh) { // setelah badan utuh, yang bergerak hanya wajah, huruf, dan koin
-      const A = [], W = [], n = 110; for (let i = 0; i <= n; i++) { const s = k - k * i / n, z = this.di(s), a = this.di(s + 2), b = this.di(s - 2); A.push([z[0], z[1], Math.atan2(a[1] - b[1], a[0] - b[0])]); W.push(s > 1150 ? 66 : 14 + 52 * Math.pow(Math.max(0, s) / 1150, .8)); }
-      const d = k > 20 ? tubuh(A, W) : 'M0 0'; let b = ''; if (k > 60) for (let i = 6; i < n - 4; i += Math.max(4, Math.round(74 / (k / n)))) b += belah(A[i], W[i], .3, .24);
-      [this.b1_, this.b2_, this.badan_].forEach(x => x.setAttribute('d', d)); this.belang_.setAttribute('d', b || 'M0 0'); this.utuh = h >= 1;
+    const t = this.t, n = this.n = 130, gel = 9.6 + t * 2.4, m = u => mulus(jepit((t - .4 - .22 * u) / .78, 0, 1)), e = m(0), z = m(1);
+    if (!this.utuh) {
+      // Kepala bergerak lebih dulu, ekor menyusul sambil memanjang menjadi garis bawah tulisan
+      const I = this.pose(gel), len = LR(this.T * .46, this.T, z), A = [], W = [];
+      for (let i = 0; i <= n; i++) { const u = i / n, k = m(u), s = this.T - u * len, q = this.di(s), o = Math.sin(Math.PI * k), v = Math.max(0, u - .45) / .55; A.push([LR(I[i][0], q[0], k) - 150 * o * v * (1 - v), LR(I[i][1], q[1], k) - 34 * o * (1 - u) + 130 * o * v * (1.25 - v), 0]); W.push(LR(I[i][2], s > 1150 ? 66 : 14 + 52 * Math.pow(Math.max(0, s) / 1150, .8), k)); }
+      const L = [0]; A.forEach((q, i) => { const a = A[Math.max(0, i - 1)], b = A[Math.min(n, i + 1)]; q[2] = Math.atan2(a[1] - b[1], a[0] - b[0]); if (i) L.push(L[i - 1] + Math.hypot(q[0] - A[i - 1][0], q[1] - A[i - 1][1])); });
+      const d = tubuh(A, W), o = (30 * e).toFixed(1); [this.b1_, this.b2_, this.badan_].forEach(x => x.setAttribute('d', d)); this.b1_.setAttribute('stroke-width', o); this.b2_.setAttribute('stroke-width', o); this.b1_.setAttribute('transform', `translate(0 ${(14 * e).toFixed(1)})`); this.b1_.style.opacity = this.b2_.style.opacity = jepit(e * 6, 0, 1);
+      let b = '', c = '', i = 0, s = LR(118, 96, e); while (s < L[n] - 16) { while (i < n && L[i] < s) i++; const u = i / n, k = m(u); b += belah(A[i], W[i], LR(.34, .3, k), LR(.25, .24, k)); const r = W[i] * .075 * (1 - k); if (r > .6 && W[i] > 55) c += `M${(A[i][0] - r).toFixed(1)} ${A[i][1].toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0`; s += LR(Math.max(20, W[i] * .58), 74, k); }
+      this.belang_.setAttribute('d', b); this.bintik_.setAttribute('d', c || 'M0 0'); this.I = I.kepala; this.utuh = z >= 1;
     }
-    this.h_.forEach((e, i) => { const [, x, y, r] = HURUF[i % 6]; e.setAttribute('transform', `translate(${x} ${(y + 4 * Math.sin(t * 2.4 + i % 6 * .8)).toFixed(1)}) rotate(${r}) scale(${pegas((t - .3 - i % 6 * .07) / .6).toFixed(3)})`); });
-    const q = this.di(k), e = this.di(0); this.kepala_.setAttribute('transform', `translate(${(q[0] + 8).toFixed(1)} ${(q[1] - 6).toFixed(1)}) rotate(${(4 * Math.sin(t * 2.6)).toFixed(2)}) scale(1.02)`);
-    this.koin_.setAttribute('transform', `translate(${e[0] + 6} ${(e[1] - 34 + 5 * Math.sin(t * 3)).toFixed(1)}) scale(${(.46 * pegas((t - .95) / .5)).toFixed(3)})`); this.w.gambar();
+    this.h_.forEach((g, i) => { const [, x, y, r] = HURUF[i % 6]; g.setAttribute('transform', `translate(${x} ${(y + 4 * Math.sin(t * 2.4 + i % 6 * .8)).toFixed(1)}) rotate(${r}) scale(${pegas((t - .88 - i % 6 * .07) / .6).toFixed(3)})`); });
+    const q = this.di(this.T), E = this.di(0), sq = this.w.sq, k = LR(1.52 * SK, 1.02, e);
+    this.kepala_.setAttribute('transform', `translate(${LR(this.I[0], q[0] + 8, e).toFixed(1)} ${(LR(this.I[1], q[1] - 6, e) - Math.sin(Math.PI * e) * 34).toFixed(1)}) rotate(${LR(10 + 1.6 * Math.sin(gel - .6), 4 * Math.sin(t * 2.6), e).toFixed(2)}) scale(${(k * (1 + sq)).toFixed(3)} ${(k * (1 - sq)).toFixed(3)})`); this.alas_.setAttribute('r', LR(50, 80, e));
+    this.koin_.setAttribute('transform', `translate(${E[0] + 6} ${(E[1] - 34 + 5 * Math.sin(t * 3)).toFixed(1)}) scale(${(.46 * pegas((t - 1.4) / .5)).toFixed(3)})`); this.w.gambar();
   }
 }
