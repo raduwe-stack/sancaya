@@ -140,3 +140,13 @@ test('nama dasar, saran nama, dan perapian tidak mengubah jumlah', () => {
   assert.deepEqual(d.tx.filter(x => /^n[123]/.test(x.id)).map(x => [x.cat, x.kat]), [['Hydro Coco', 'sehat'], ['Hydro Coco, sakit', 'sehat'], ['You C1000', 'sehat']]); assert.equal(H.rencanaRapi(d, f).length, 0);
   assert.equal(d.kategori.find(k => k.id === 'sehat').nama, 'Kesehatan & stamina'); assert.ok(d.kategori.find(k => k.id === 'darurat').arsip); assert.ok(d.kategori.some(k => k.id === 'bank'));
 });
+
+test('kategori dibaca dari keterangan, nama yang sama, lalu kata kunci', () => {
+  const K = (id, nama) => ({ id, nama, jenis: 'keluar' }), kat = [K('makan', 'Makan & minum'), K('jajan', 'Jajanan'), K('transport', 'Transportasi'), K('keluarga', 'Keluarga'), K('hiburan', 'Hiburan'), K('sembako', 'Sembako')];
+  const T = (cat, k) => ({ id: cat + k, tgl: '2026-12-01', jenis: 'keluar', akun: 'a', jml: 1, cat, kat: k });
+  const d = { kategori: kat, tx: [T('Sate ayam', 'makan'), T('Sate ayam, keluarga', 'keluarga'), T('Sate ayam, keluarga', 'keluarga'), T('Kopi zeta', 'jajan'), T('Roti zeta', 'jajan')] }, l = H.daftarNama(d, 'keluar', '2026-12-28');
+  const b = s => { const r = H.bacaKategori(l, kat, 'keluar', s); return r.kat + (r.yakin ? '' : '?'); };
+  assert.equal(b('Sate ayam'), 'makan'); assert.equal(b('Sate ayam, keluarga'), 'keluarga'); assert.equal(b('Bakso , Keluarga'), 'keluarga'); assert.equal(b('Sate ayam, Madiun'), 'makan');
+  assert.equal(b('Tiket konser'), 'hiburan?'); assert.equal(b('Karcis bus Solo'), 'transport?'); assert.equal(b('Kereta api'), 'transport?'); assert.equal(b('Tiket'), '?'); assert.equal(b('Es zeta'), 'jajan?'); assert.equal(b('Nasi telur'), 'makan?'); assert.equal(b('Telur ayam'), 'sembako?'); assert.equal(b('Zeta'), 'jajan?'); assert.equal(b('Qwerty'), '?');
+  assert.equal(H.tebakKunci('Baju', kat), ''); // kategori yang tidak dimiliki tidak ditebak
+});

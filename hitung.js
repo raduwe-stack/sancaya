@@ -269,7 +269,7 @@ export const namaDasar = s => String(s || '').split(',')[0].replace(/\s+/g, ' ')
 export function daftarNama(data, jenis, kini) {
   const m = new Map(), aktif = new Set(data.kategori.filter(k => k.jenis === jenis && !k.arsip).map(k => k.id)), baru = tambahHari(kini, -60);
   data.tx.forEach(x => {
-    if (x.jenis !== jenis || x.rinci?.length || !aktif.has(x.kat)) return; const nama = namaDasar(x.cat), k = nama.toLowerCase(); if (!k) return;
+    if (x.jenis !== jenis || x.rinci?.length || !aktif.has(x.kat) || katKeterangan(x.cat, data.kategori, jenis)) return; const nama = namaDasar(x.cat), k = nama.toLowerCase(); if (!k) return;
     const o = m.get(k) || { nama, n: 0, kat: {} }; o.nama = nama; o.n += x.tgl >= baru ? 3 : 1; o.kat[x.kat] = (o.kat[x.kat] || 0) + 1; m.set(k, o);
   });
   return [...m].map(([kunci, o]) => ({ kunci, nama: o.nama, n: o.n, kat: Object.entries(o.kat).sort((a, b) => b[1] - a[1])[0][0] })).sort((a, b) => b.n - a.n);
@@ -277,6 +277,53 @@ export function daftarNama(data, jenis, kini) {
 export function cariNama(daftar, teks, n = 6) {
   const q = namaDasar(teks).toLowerCase(); if (!q) return daftar.slice(0, n);
   return [...daftar.filter(x => x.kunci.startsWith(q)), ...daftar.filter(x => !x.kunci.startsWith(q) && x.kunci.includes(q))].filter(x => x.nama !== teks.trim()).slice(0, n);
+}
+const katAktif = (kategori, jenis) => kategori.filter(k => k.jenis === jenis && !k.arsip);
+// 'Sate ayam, keluarga': keterangan yang sama dengan nama kategori langsung memilih kategori itu
+export function katKeterangan(teks, kategori, jenis, T = x => x) {
+  const s = String(teks || ''), i = s.indexOf(','); if (i < 0) return ''; const bagian = s.slice(i + 1).toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+  return katAktif(kategori, jenis).find(k => bagian.includes(k.nama.toLowerCase()) || bagian.includes(T(k.nama).toLowerCase()))?.id || '';
+}
+// Kata kunci umum untuk nama yang belum pernah dicatat. Baris yang lebih atas menang. 'Tiket' dan 'karcis' tidak dipakai karena kata sesudahnya yang menentukan.
+const KUNCI = [
+  ['anabul', 'kucing|anjing|grooming|whiskas|felibite|me-?o|pasir gumpal|catnip|dry food|wet food|makanan (kering|basah)|cat food|dog food|vet|steril\\w*|petshop|pet shop'],
+  ['keluarga', 'thr|uang saku|mainan|ibu|ayah|bapak|anak|adik|kakak|keponakan'],
+  ['rokok', 'rokok|vape|liquid|cigarettes?'],
+  ['bank', 'biaya admin|admin bank|biaya transfer|biaya kartu'],
+  ['transport', 'bus|bis|kereta|ka|krl|mrt|lrt|pesawat|kapal|travel|ojek|ojol|gojek|goride|gocar|grab\\w*|maxim|taksi|taxi|becak|angkot|parkir|tol|terminal|stasiun|delman|bensin|pertalite|pertamax|solar|damri|ferry|train|parking|fuel'],
+  ['tagihan', 'pulsa|paket data|kuota|kost?|kontrakan|sewa|listrik|pln|pdam|wifi|internet|indihome|pascabayar|bpjs|cicilan|rent|electricity'],
+  ['kendaraan', 'ban|busi|oli|aki|bengkel|servis|service|cuci (sepeda )?(motor|mobil)|stnk|sparepart|kampas'],
+  ['hiburan', 'bioskop|konser|wisata|museum|pantai|kebun binatang|taman bermain|waterpark|hotel|penginapan|vila|villa|karaoke|game|netflix|spotify|nonton|film|oleh[- ]oleh|cinema|concert|movie'],
+  ['sehat', 'obat\\w*|vitamin|dokter|klinik|apotek|apotik|puskesmas|periksa|pijat|madu|salep|antangin|minyak kayu putih|tolak angin|masker|hansaplast|yakult|medicine|doctor'],
+  ['pendidikan', 'buku|book|kursus|les|seminar|spp|kuliah|fotokopi|alat tulis|pulpen'],
+  ['rawat', 'sampo|shampoo|sabun (mandi|muka|cair|batang)|sikat gigi|pasta gigi|odol|parfum|deodoran\\w*|potong rambut|cukur|pomade|sisir|skincare|sunscreen|facial|micellar|kapas|cotton bud|lotion|body|lipstik|bedak'],
+  ['bersih', 'detergen|deterjen|pewangi|pelicin|pengharum|pembersih|sunlight|wipol|vixal|sabun|spons|sabut|tisu|tissue|laundry|kapur barus|sikat|kispray|molto|rinso'],
+  ['belanja', 'baju|kaos|kemeja|celana|jaket|sepatu|sandal|tas|topi|daster|jilbab|kerudung|dompet|gantungan kunci|charger|casing|headset|shirt|shoes'],
+  ['rumah', 'ember|handuk|panci|spatula|cantolan|wajan|teko|gelas|piring|sendok|pisau|seprai|sprei|bantal|guling|selang|lampu|baterai|gembok|kunci|rak|box|kontainer|baskom|toples|kantong plastik|paper bag|korek|lem|double tape|kabel|hanger|jam|tempat \\w+'],
+  ['sembako', 'beras|telur|telor|gula|garam|minyak goreng|tepung|kecap|saus|sambal \\w+|bumbu\\w*|mie? (instan|sedaap|goreng)|mie|indomie|sarimi|susu|dancow|milo|energen|sereal|keju|margarin|mentega|selai|meses|sosis|nugget|tempe|kentang|sayuran|wortel|brokoli|bawang|cabai|cabe|galon|elpiji|lpg|gas|teh celup|sarden|kornet|santan|merica|saos \\w+|oat\\w*|tomat|lemon|alpukat|muesli|kurma|rice|eggs?'],
+  ['jajan', 'es|kopi|coffee|coklat|chocolate|jus|boba|teh|gorengan|(pisang|roti|tahu) (goreng|krispi|bakar)|camilan|cemilan|snack|keripik|kripik|biskuit|wafer|permen|kue|cake|donat|martabak|terang bulan|siomay|cilok|cireng|batagor|pancake|bolu|roti sobek|smoothies|cenil|pentol|seblak|bakpia|dimsum|lumpia|jajan\\w*|dawet|wedang|jahe|cafe|starbucks|matcha|nutrisari|molen|jenang|apem|kacang'],
+  ['makan', 'nasi|sate|soto|bakso|ayam|bebek|ikan|sapi|kambing|iga|mie ayam|rawon|gudeg|pecel|penyetan|rujak|ketoprak|gado gado|lodeh|lalapan|warteg|padang|geprek|ramen|sushi|burger|pizza|kebab|bubur|sayur|lauk|roti|tahu|makan\\w*|sarapan|air mineral|aqua|lunch|dinner|breakfast']
+].map(([k, r]) => [k, new RegExp(`(^|[^a-z0-9])(${r})(?![a-z0-9])`, 'g')]);
+const RUPA = { hiburan: /hibur/i, belanja: /belanja|pakaian/i, pendidikan: /didik|buku/i };
+// Makanan siap santap ditentukan kata paling depan, misalnya 'Nasi telur' bukan sembako
+const SIAP = /^(nasi|sate|soto|bakso|mie ayam|ayam|tahu|lauk|makan|sarapan|bubur ayam)(?![a-z0-9])/, MINUM = /^(es|kopi|teh (?!celup)|jus|wedang|bubur)(?![a-z0-9])/;
+export function tebakKunci(teks, kategori, jenis = 'keluar') {
+  if (jenis !== 'keluar') return ''; const s = namaDasar(teks).toLowerCase().replace(/^(tiket|karcis|beli|bayar)\s+/, ''), l = katAktif(kategori, jenis), cari = k => (l.find(x => x.id === k) || l.find(x => RUPA[k]?.test(x.nama)))?.id || '';
+  if (!s) return ''; const atas = KUNCI.slice(0, 3).find(([, r]) => (r.lastIndex = 0, r.test(s)));
+  if (!atas) { if (/^es(?![a-z0-9])/.test(s) || MINUM.test(s)) return cari('jajan'); if (SIAP.test(s) && !/krispi$|^tahu bakso/.test(s)) return cari('makan'); }
+  const y = atas || KUNCI.find(([, r]) => (r.lastIndex = 0, r.test(s))); return y ? cari(y[0]) : '';
+}
+// Kata yang selalu masuk satu kategori di catatan sendiri, dipakai kalau kata kunci umum tidak mengenalinya
+export function tebakKata(daftar, teks) {
+  const pecah = s => s.toLowerCase().match(/[a-z0-9]{3,}/g) || [], kata = pecah(namaDasar(teks)).filter(w => !['tiket', 'karcis', 'dan', 'beli', 'bayar'].includes(w));
+  for (const w of kata) { const l = daftar.filter(x => pecah(x.kunci).includes(w)); if (l.length > 1 && l.every(x => x.kat === l[0].kat)) return l[0].kat; }
+  return '';
+}
+// Urutan: keterangan, nama yang sama, kata kunci, lalu kata dari catatan sendiri. `yakin` = bukan tebakan.
+export function bacaKategori(daftar, kategori, jenis, teks, T) {
+  const k = katKeterangan(teks, kategori, jenis, T); if (k) return { kat: k, yakin: true };
+  const n = daftar.find(x => x.kunci === namaDasar(teks).toLowerCase()); if (n) return { kat: n.kat, yakin: true };
+  return { kat: namaDasar(teks).length < 2 ? '' : tebakKunci(teks, kategori, jenis) || tebakKata(daftar, teks), yakin: false };
 }
 // File perapian: aturan mengganti tulisan dan kategori. Jumlah uang, tanggal, dan akun tidak pernah berubah.
 export const rapikanSah = d => !!d && d.jenis === 'rapikan' && ['kategori', 'ganti', 'hapus', 'aturan'].every(k => Array.isArray(d[k])) && !!d.nama && d.kategori.every(k => /^[\w-]+$/.test(k.id) && /^#[0-9a-f]{6}$/i.test(k.warna)) && d.aturan.every(a => ['dari', 'kat', 'cat', 'ke'].every(k => typeof a[k] === 'string'));

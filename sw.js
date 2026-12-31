@@ -1,6 +1,6 @@
 // Sancaya v1.0.0 - membuat aplikasi bisa dibuka tanpa internet
 // HP hanya menerima pembaruan kalau VERSI atau UJI di sini berubah (samakan dengan app.js). File baru harus ditambahkan ke BERKAS.
-const VERSI = '1.0.0', UJI = 9, AWALAN = 'sancaya-', NAMA = AWALAN + VERSI + (UJI ? '-uji' + UJI : '');
+const VERSI = '1.0.0', UJI = 10, AWALAN = 'sancaya-', NAMA = AWALAN + VERSI + (UJI ? '-uji' + UJI : '');
 const BERKAS = ['./', 'app.css', 'app.js', 'hitung.js', 'simpan.js', 'bawaan.js', 'bahasa.js', 'uang.js', 'sanca.js', 'gambar.js', 'tabung.js', 'naga.js', 'manifest.webmanifest', 'font/bricolage.woff2', 'ikon/ikon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAMA).then(c => c.addAll(BERKAS.map(u => new Request(u, { cache: 'reload' }))))));
 // Hanya cache milik aplikasi ini yang dihapus, karena alamatnya berbagi domain dengan aplikasi lain
