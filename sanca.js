@@ -1,5 +1,5 @@
 // Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
-// Sancaya v1.1.0 - Sanca: ular bermahkota di layar Jejak dan layar pembuka.
+// Sancaya v1.2.0 - Sanca: ular bermahkota di layar Jejak dan layar pembuka.
 // Semua gerak digambar langsung ke SVG tiap bingkai (bukan lewat gambar() di app.js) supaya halus.
 import { T } from './bahasa.js';
 

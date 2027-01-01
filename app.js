@@ -1,14 +1,14 @@
 // Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
-// Sancaya v1.1.0 - layar dan alur aplikasi
+// Sancaya v1.2.0 - layar dan alur aplikasi
 import * as H from './hitung.js';
 import * as P from './simpan.js';
 import { T, nm, bahasa, pakaiBahasa, bahasaAwal } from './bahasa.js';
-import { MATA, uang, pakaiUang, bulatkan, f, rp, susun } from './uang.js';
+import { MATA, uang, pakaiUang, bulatkan, f, rp, susun, adaHitungan, hitungan, tekanHitung, tulisHitung } from './uang.js';
 import { Jejak, Logo, gambarKoin, aturTenang } from './sanca.js';
 import { pasangTabung } from './tabung.js';
 import { IKON, KATEGORI, WARNA, MOTIF, AKUN_AWAL, gelap } from './bawaan.js';
 
-export const VERSI = '1.1.0', UJI = 0; // samakan dengan sw.js
+export const VERSI = '1.2.0', UJI = 0; // samakan dengan sw.js
 const $ = (s, r = document) => r.querySelector(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -280,25 +280,28 @@ function tebakKat(x) {
   const r = H.bacaKategori(namaNama(x), D.kategori, x.jenis, x.cat, T); x.ragu = !!r.kat && !r.yakin;
   if (r.kat) { x.kat = r.kat; x.tebakan = true; } else if (x.tebakan) { x.kat = ''; x.tebakan = false; }
 }
-const teksJml = x => uang.simbol + (susun(x.jml).teks || 0), kelasJml = t => 'besar' + (t.length > 10 ? ' pj2' : t.length > 7 ? ' pj' : '');
+const teksJml = x => adaHitungan(x.hit || '') ? (Number.isNaN(hitungan(x.hit)) ? '…' : rp(hitungan(x.hit))) : uang.simbol + (susun(x.hit ?? x.jml).teks || 0), kelasJml = (t, h) => 'besar' + (h ? ' hit' : '') + (t.length > 10 ? ' pj2' : t.length > 7 ? ' pj' : '');
+// Hitungan yang sedang diketik ditulis kecil di atas hasilnya
+const isiJml = x => { const h = adaHitungan(x.hit || '') ? tulisHitung(x.hit) : ''; return (h ? `<small>${h.length > 26 ? '… ' + h.slice(-25).replace(/^\S*\s/, '') : h}</small>` : '') + teksJml(x); };
 LAPIS.catat = l => {
   const { x } = l, tj = teksJml(x);
   const isian = `<input class="c" data-i="cat" value="${e(x.cat)}" maxlength="80" placeholder="${T('Nama barang, keterangan')}" aria-label="${T('Catatan')}" autocomplete="off" enterkeyhint="done" style="margin-top:6px">`;
   return `${kepalaL(x.id ? T('Edit transaksi') : T('Catat'), x.id ? '' : `<button class="cip" style="background:var(--langit);color:#06283A" data-a="foto">${T('Foto nota')}</button>`)}
 <div class="gulir"><div class="seg">${[['keluar', T('Keluar')], ['masuk', T('Masuk')], ['transfer', T('Transfer')]].map(j => `<button data-a="cJenis" data-v="${j[0]}" aria-pressed="${x.jenis === j[0]}">${j[1]}</button>`).join('')}</div>
-<div class="jml"><button class="${kelasJml(tj)}" id="jml" data-a="cBuka" aria-live="polite" aria-label="${T('Jumlah {0}, ketuk untuk mengubah', tj)}">${tj}</button><button class="cip tglc${x.tgl === KINI ? '' : ' lama'}" data-a="cTgl" aria-label="${T('Tanggal')}: ${tg(x.tgl)}">${ikon('M4 7h16v13H4zM4 11h16M8 4v4M16 4v4')}${x.tgl === KINI ? T('Hari ini') : x.tgl.slice(0, 4) === KINI.slice(0, 4) || H.selisih(x.tgl, KINI) > 200 ? tg(x.tgl) : `${+x.tgl.slice(8)} ${nm('bln')[+x.tgl.slice(5, 7) - 1]}`}</button></div>
+<div class="jml"><button class="${kelasJml(tj, adaHitungan(x.hit || ''))}" id="jml" data-a="cBuka" aria-live="polite" aria-label="${T('Jumlah {0}, ketuk untuk mengubah', tj)}">${isiJml(x)}</button><button class="cip tglc${x.tgl === KINI ? '' : ' lama'}" data-a="cTgl" aria-label="${T('Tanggal')}: ${tg(x.tgl)}">${ikon('M4 7h16v13H4zM4 11h16M8 4v4M16 4v4')}${x.tgl === KINI ? T('Hari ini') : x.tgl.slice(0, 4) === KINI.slice(0, 4) || H.selisih(x.tgl, KINI) > 200 ? tg(x.tgl) : `${+x.tgl.slice(8)} ${nm('bln')[+x.tgl.slice(5, 7) - 1]}`}</button></div>
 ${x.jenis === 'transfer' ? '' : isian + `<div class="geser" id="saran">${saran(x)}</div>`}
 <div class="sub dr"><h2 style="font-size:15px">${x.jenis === 'masuk' ? T('Masuk ke') : T('Dari akun')}</h2></div>${pilihAkun('cAkun', x.akun)}
 ${x.jenis === 'transfer' ? `<div class="sub" style="margin-top:8px"><h2 style="font-size:15px">${T('Pindah ke akun')}</h2></div>${pilihAkun('cKe', x.ke, x.akun)}<p class="r k" style="margin-top:10px">${T('Transfer tidak dihitung sebagai uang keluar.')}</p>` : `<div class="sub" style="margin-top:4px"><h2 style="font-size:15px">${T('Kategori')}<small class="ragu" id="ragu"${x.ragu ? '' : ' hidden'}>${T('tebakan')}</small></h2><button class="tau" data-a="cUrut">${D.set.urut === 'abjad' ? T('Urut A–Z') : T('Sering dipakai')}</button></div><div id="gk">${gridKat(x)}</div>`}
 ${kat(x.kat).gaji && x.jenis === 'masuk' && x.id ? `<label class="cek"><input type="checkbox" data-c="mulai"${x.mulai ? ' checked' : ''}>${T('Gaji ini memulai periode baru')}</label>` : ''}
 ${x.jenis === 'transfer' ? isian : ''}${x.id ? '' : `<button class="cip" style="width:100%;min-height:48px;margin-top:10px${x.pola ? ';background:var(--ungu);color:#fff' : ''}" data-a="cPola">${{ '': T('Sekali saja'), bulan: T('Tiap bulan'), minggu: T('Tiap minggu') }[x.pola]}</button>`}</div>
-<div class="pad${l.lipat ? ' lipat' : ''}">${['1', '2', '3', '4', '5', '6', '7', '8', '9', uang.des ? '.' : '000', '0', '⌫'].map(k => `<button data-a="cAngka" data-v="${k}"${k === '⌫' ? ` aria-label="${T('Hapus angka')}"` : ''}>${k}</button>`).join('')}</div>
+<div class="pad${l.lipat ? ' lipat' : ''}">${['1', '2', '3', '/', 'C', '4', '5', '6', '*', '%', '7', '8', '9', '-', '.', '000', '0', '⌫', '+', '='].map(k => { const n = { '⌫': T('Hapus angka'), C: T('Kosongkan'), '/': T('Bagi'), '*': T('Kali'), '-': T('Kurang'), '+': T('Tambah'), '%': T('Persen'), '=': T('Sama dengan'), '.': T('Koma') }[k]; return `<button data-a="cAngka" data-v="${k}"${n ? ` aria-label="${n}"` : ''}${'+-*/%=C.'.includes(k) ? ` class="${k === '=' ? 'op sm' : 'op'}"` : ''}>${{ '/': '÷', '*': '×', '-': '−', '.': uang.cara === 'id-ID' ? ',' : '.' }[k] || k}</button>`; }).join('')}</div>
 <div class="kaki"><button class="tb u" data-a="cSimpan">${T('Simpan ' + (x.jenis === 'transfer' ? 'transfer' : 'uang ' + x.jenis))}</button></div>`;
 };
 // Tombol angka terlipat saat kategori digulir, dan muncul lagi saat jumlahnya diketuk
 function bukaPad() { const l = S.lapis.at(-1), g = $('.gulir'); if (!l.lipat) return; if (g) g.scrollTop = 0; l.lipat = false; $('.pad')?.classList.remove('lipat'); }
 document.addEventListener('scroll', v => { const l = S.lapis.at(-1), g = v.target; if (l?.nama !== 'catat' || l.lipat || !g.matches?.('.gulir') || g.scrollTop < 24 || $('.layar.ngetik')) return; l.lipat = true; $('.pad').classList.add('lipat'); }, true);
 async function simpanCatat(x) {
+  if (adaHitungan(x.hit || '') && !(+x.jml > 0)) { bukaPad(); return kabar(Number.isNaN(hitungan(x.hit)) ? T('Tidak bisa dibagi 0.') : T('Hasil hitungannya harus lebih dari 0.')); }
   const j = +x.jml;
   if (!j) { bukaPad(); return kabar(T('Isi jumlahnya dulu.')); }
   if (x.jenis !== 'transfer' && !x.kat) return kabar(T('Pilih kategorinya dulu.'));
@@ -544,7 +547,14 @@ const A = {
   // catat
   cJenis: v => { const x = S.lapis.at(-1).x; x.jenis = v; x.semua = false; if (!D.kategori.some(k => k.id === x.kat && k.jenis === v)) { x.kat = ''; x.ragu = false; } tebakKat(x); lapis(); }, cAkun: v => { const x = S.lapis.at(-1).x; x.akun = v; if (x.ke === v) x.ke = ''; lapis(); }, cKe: v => { S.lapis.at(-1).x.ke = v; lapis(); }, cKat: v => { const x = S.lapis.at(-1).x; x.kat = v; x.katSendiri = true; x.ragu = false; lapis(); }, cSaran: v => { const x = S.lapis.at(-1).x, n = namaNama(x).find(y => y.kunci === v); x.cat = n.nama; x.kat = n.kat; x.katSendiri = false; x.tebakan = true; x.ragu = false; lapis(); }, cSemua: () => { S.lapis.at(-1).x.semua = true; lapis(); },
   cUrut: () => { D.set.urut = D.set.urut === 'abjad' ? 'sering' : 'abjad'; tulis(); lapis(); }, cPola: () => { const x = S.lapis.at(-1).x; x.pola = { '': 'bulan', bulan: 'minggu', minggu: '' }[x.pola]; lapis(); },
-  cAngka: v => { const x = S.lapis.at(-1).x; const k = x.jml.indexOf('.'); if (v === '⌫') x.jml = x.jml.slice(0, -1); else if (v === '.') { if (k < 0) x.jml = (x.jml || '0') + '.'; } else if (k < 0 || x.jml.length - k <= uang.des) x.jml = (x.jml + v).replace(/^0+(?!\.)/, '').slice(0, k < 0 ? 11 : 14); const t = teksJml(x), j = $('#jml'); j.textContent = t; j.className = kelasJml(t); }, cBuka: () => bukaPad(), cTgl: async () => { const x = S.lapis.at(-1).x, k = H.tambahHari(KINI, -1), j = tanya(T('Tanggal'), '', [[T('Hari ini'), KINI, x.tgl === KINI ? 'g' : ''], [T('Kemarin, {0}', tg(k)), k, x.tgl === k ? 'g' : ''], [T('Batal'), 0, 'p']], `<label class="f" style="margin-top:0">${T('Pilih tanggal')}<input type="date" id="td" value="${x.tgl}" max="${KINI}"></label>`); $('#td').onchange = v => { const t = v.target.value; if (!t || t > KINI) return kabar(T('Tanggalnya belum terjadi. Pakai hari ini atau sebelumnya.')); x.tgl = t; $('#dlg').close(); lapis(); }; const t = await j; if (t) { x.tgl = t; lapis(); } }, cSimpan: () => simpanCatat(S.lapis.at(-1).x),
+  cAngka: v => {
+    const x = S.lapis.at(-1).x, lama = x.hit ?? x.jml, hitung = adaHitungan(lama); let t;
+    if (v === '=') { if (!hitung) return; const n = hitungan(lama); if (Number.isNaN(n)) return kabar(T('Tidak bisa dibagi 0.')); if (n <= 0) return kabar(T('Hasil hitungannya harus lebih dari 0.')); t = String(n); x.selesai = true; }
+    else { t = tekanHitung(x.selesai && /^[\d.]/.test(v) ? '' : lama, v); x.selesai = false; }
+    const n = hitungan(t); if (n > 99999999999) return kabar(T('Angkanya terlalu besar.'));
+    x.hit = t; x.jml = adaHitungan(t) ? String(Number.isNaN(n) ? 0 : n) : t;
+    const a = teksJml(x), j = $('#jml'); j.innerHTML = isiJml(x); j.className = kelasJml(a, adaHitungan(t)); j.setAttribute('aria-label', T('Jumlah {0}, ketuk untuk mengubah', a));
+  }, cBuka: () => bukaPad(), cTgl: async () => { const x = S.lapis.at(-1).x, k = H.tambahHari(KINI, -1), j = tanya(T('Tanggal'), '', [[T('Hari ini'), KINI, x.tgl === KINI ? 'g' : ''], [T('Kemarin, {0}', tg(k)), k, x.tgl === k ? 'g' : ''], [T('Batal'), 0, 'p']], `<label class="f" style="margin-top:0">${T('Pilih tanggal')}<input type="date" id="td" value="${x.tgl}" max="${KINI}"></label>`); $('#td').onchange = v => { const t = v.target.value; if (!t || t > KINI) return kabar(T('Tanggalnya belum terjadi. Pakai hari ini atau sebelumnya.')); x.tgl = t; $('#dlg').close(); lapis(); }; const t = await j; if (t) { x.tgl = t; lapis(); } }, cSimpan: () => simpanCatat(S.lapis.at(-1).x),
   // nota
   fUlang: () => { S.lapis.at(-1).tutup = []; siapKanvas(); }, fBaca: () => bacaNota(S.lapis.at(-1)), nAkun: v => { S.lapis.at(-1).n.akun = v; lapis(); }, nBuka: v => { const l = S.lapis.at(-1); l.buka = l.buka === +v ? null : +v; lapis(); }, nHapus: () => { const l = S.lapis.at(-1); l.n.item.splice(l.buka, 1); l.buka = null; lapis(); },
   nTambah: () => { const l = S.lapis.at(-1); l.n.item.push({ nama: T('Barang baru'), qty: 1, jml: uang.des ? 1 : 1000, kat: 'lain' }); l.buka = l.n.item.length - 1; lapis(); $('[data-i=nNama]')?.select(); }, nSelisih: () => { const n = S.lapis.at(-1).n; n.item.push({ nama: T('Selisih nota'), qty: 1, jml: H.sen(n.total - H.jumlahNota(n)), kat: 'lain' }); lapis(); }, nSimpan: () => simpanNota(S.lapis.at(-1).n),

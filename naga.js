@@ -1,5 +1,5 @@
 // Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
-// Sancaya v1.1.0 - Naga akhir tahun. Dibuat dari gambar vektor; warna 12 ruas perutnya diisi dari data tabungan.
+// Sancaya v1.2.0 - Naga akhir tahun. Dibuat dari gambar vektor; warna 12 ruas perutnya diisi dari data tabungan.
 // `ruas`: 'e' emas (tanpa batu), 'b' biru (ada batu), 'k' kosong. Ruas 0 di dekat ekor, 11 di dekat kepala.
 const W = { e: ['#FFD84A', '#FFE98F', '#E0A800'], b: ['#4FA9E0', '#8FD0F7', '#1F6FB8'], k: ['#D5E9F5', '#E8F8FF', '#A9D8EF'] };
 export const KOTAK = '-28 -20 474 600';

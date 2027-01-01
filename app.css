@@ -215,8 +215,11 @@ body:has(#nav:not([hidden])):not(.malam)::after{content:'';position:fixed;z-inde
 .lembar{display:flex;flex-direction:column;width:100%;max-width:520px;max-height:82dvh;margin-inline:auto;border-radius:30px 30px 0 0;background:#fff;animation:naik .28s cubic-bezier(.2,.8,.2,1)}@keyframes naik{from{transform:translateY(60%)}}
 .lembar>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 16px 10px 22px}.lembar h1{font-size:22px;line-height:27px;font-weight:800}
 .hb{color:var(--tinta)}.hb i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--kabut)}.hb>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
-.l-catat .jml{min-height:56px}
+.l-catat .jml{height:56px}
 .l-pilih{max-width:none;background:rgba(28,18,51,.6);justify-content:flex-end}.l-pilih .tx .n svg{display:block}
 .saringan{margin-top:10px}.saringan .cip{display:flex;flex:none;align-items:center;gap:4px;max-width:46vw}.top3 b{font-size:clamp(13px,4vw,16px)!important;white-space:nowrap}.top3 button{padding-inline:10px!important}.saringan .cip span{overflow:hidden;text-overflow:ellipsis}.saringan .cip svg{flex:none;width:18px;height:18px;margin-right:-4px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ringkas{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:10px 16px;border-radius:20px;background:var(--kabut);font-size:14px;line-height:22px}.ringkas .tau{min-height:32px;padding:0;margin-left:auto}
 .tgl{position:relative}.tgl.gj::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#FFD84A;border:2px solid #C99700;box-sizing:border-box}
+.l-catat .pad{grid-template-columns:repeat(5,minmax(0,1fr))}.pad .op{background:var(--lila);color:#3A1A9C}.pad .op:active{background:#CFC2F7}.pad .sm{background:var(--ungu);color:#fff}
+.jml .hit{line-height:1.05}.jml .hit small{display:block;overflow:hidden;white-space:nowrap;font-size:14px;line-height:18px;font-weight:600;letter-spacing:0;color:var(--redup)}.jml .hit.pj{font-size:clamp(20px,6.8vw,29px)}.jml .hit:not(.pj,.pj2){font-size:29px}
+.pad .op{font-size:25px}

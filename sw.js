@@ -1,7 +1,7 @@
 // Sancaya. Hak cipta (c) 2026 VRATA. Dilarang menyalin, mengubah, menyebarkan, atau menjual tanpa izin tertulis. Lihat LICENSE.
-// Sancaya v1.1.0 - membuat aplikasi bisa dibuka tanpa internet
+// Sancaya v1.2.0 - membuat aplikasi bisa dibuka tanpa internet
 // HP hanya menerima pembaruan kalau VERSI, UJI, atau RILIS di sini berubah (VERSI dan UJI samakan dengan app.js). RILIS naik kalau isinya berubah tapi nomor versinya tetap. File baru harus ditambahkan ke BERKAS.
-const VERSI = '1.1.0', UJI = 0, RILIS = 1, AWALAN = 'sancaya-', NAMA = AWALAN + VERSI + (UJI ? '-uji' + UJI : '') + '-r' + RILIS;
+const VERSI = '1.2.0', UJI = 0, RILIS = 1, AWALAN = 'sancaya-', NAMA = AWALAN + VERSI + (UJI ? '-uji' + UJI : '') + '-r' + RILIS;
 const BERKAS = ['./', 'app.css', 'app.js', 'hitung.js', 'simpan.js', 'bawaan.js', 'bahasa.js', 'uang.js', 'sanca.js', 'gambar.js', 'tabung.js', 'naga.js', 'manifest.webmanifest', 'font/bricolage.woff2', 'ikon/ikon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAMA).then(c => c.addAll(BERKAS.map(u => new Request(u, { cache: 'reload' }))))));
 // Hanya cache milik aplikasi ini yang dihapus, karena alamatnya berbagi domain dengan aplikasi lain
